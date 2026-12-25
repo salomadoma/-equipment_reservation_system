@@ -1,0 +1,632 @@
+[
+  {
+    "inventory_code": "CM3",
+    "name": "Fujifilm XT3 black",
+    "category": "Камеры",
+    "description": "Единица из каталога ЦАТ, строка 7. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 7,
+    "id": 1
+  },
+  {
+    "inventory_code": "CM6",
+    "name": "Sony a6500",
+    "category": "Камеры",
+    "description": "Единица из каталога ЦАТ, строка 9. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 9,
+    "id": 2
+  },
+  {
+    "inventory_code": "CM8",
+    "name": "Panasonic AG-CX10 №1",
+    "category": "Камеры",
+    "description": "Единица из каталога ЦАТ, строка 10. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 10,
+    "id": 3
+  },
+  {
+    "inventory_code": "CM9",
+    "name": "Panasonic AG-CX10 №2",
+    "category": "Камеры",
+    "description": "Единица из каталога ЦАТ, строка 11. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 11,
+    "id": 4
+  },
+  {
+    "inventory_code": "CM10",
+    "name": "Panasonic AG-CX10 №3",
+    "category": "Камеры",
+    "description": "Единица из каталога ЦАТ, строка 12. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 12,
+    "id": 5
+  },
+  {
+    "inventory_code": "CM18",
+    "name": "Fujifilm X-M5",
+    "category": "Камеры",
+    "description": "Единица из каталога ЦАТ, строка 13. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 13,
+    "id": 6
+  },
+  {
+    "inventory_code": "CM19",
+    "name": "Fujifilm X-M5",
+    "category": "Камеры",
+    "description": "Единица из каталога ЦАТ, строка 14. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 14,
+    "id": 7
+  },
+  {
+    "inventory_code": "CM2",
+    "name": "Fujifilm XT4",
+    "category": "Камеры",
+    "description": "Единица из каталога ЦАТ, строка 15. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 15,
+    "id": 8
+  },
+  {
+    "inventory_code": "LN4",
+    "name": "Fujinon XF 16-55mm f/2.8 R X-Mount",
+    "category": "Объективы",
+    "description": "Единица из каталога ЦАТ, строка 18. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 18,
+    "id": 9
+  },
+  {
+    "inventory_code": "LN5",
+    "name": "Fujinon XF 16-80mm f/4",
+    "category": "Объективы",
+    "description": "Единица из каталога ЦАТ, строка 19. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 19,
+    "id": 10
+  },
+  {
+    "inventory_code": "LN8",
+    "name": "Sigma AF 18-35mm f/1.8 Canon EF-S",
+    "category": "Объективы",
+    "description": "Единица из каталога ЦАТ, строка 20. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 20,
+    "id": 11
+  },
+  {
+    "inventory_code": "LN9",
+    "name": "Sigma AF 17-70 f/2.8-4 Canon EF-S",
+    "category": "Объективы",
+    "description": "Единица из каталога ЦАТ, строка 21. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 21,
+    "id": 12
+  },
+  {
+    "inventory_code": "LN10",
+    "name": "Sigma 18-300mm f/3.5-6.3 Canon EF-S",
+    "category": "Объективы",
+    "description": "Единица из каталога ЦАТ, строка 22. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 22,
+    "id": 13
+  },
+  {
+    "inventory_code": "LN21",
+    "name": "Sigma 50mm f/1.4 DG Canon",
+    "category": "Объективы",
+    "description": "Единица из каталога ЦАТ, строка 23. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 23,
+    "id": 14
+  },
+  {
+    "inventory_code": "LN7",
+    "name": "Sigma 50-100mm f/1.8 Canon",
+    "category": "Объективы",
+    "description": "Единица из каталога ЦАТ, строка 24. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 24,
+    "id": 15
+  },
+  {
+    "inventory_code": "LN6",
+    "name": "Fujinon XF 50-140 f/2.8 R",
+    "category": "Объективы",
+    "description": "Единица из каталога ЦАТ, строка 25. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 25,
+    "id": 16
+  },
+  {
+    "inventory_code": "LN20",
+    "name": "Fujinon XF 50-140 f/2.8 R",
+    "category": "Объективы",
+    "description": "Единица из каталога ЦАТ, строка 26. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 26,
+    "id": 17
+  },
+  {
+    "inventory_code": "LN29",
+    "name": "Tamron 17-70mm f/2.8",
+    "category": "Объективы",
+    "description": "Единица из каталога ЦАТ, строка 27. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 27,
+    "id": 18
+  },
+  {
+    "inventory_code": "LN18",
+    "name": "Tamron 17-70mm f/2.8",
+    "category": "Объективы",
+    "description": "Единица из каталога ЦАТ, строка 28. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 28,
+    "id": 19
+  },
+  {
+    "inventory_code": "AD1",
+    "name": "Sigma MC-11 Canon EF на Sony E",
+    "category": "Адаптеры",
+    "description": "Единица из каталога ЦАТ, строка 30. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 30,
+    "id": 20
+  },
+  {
+    "inventory_code": "AD2",
+    "name": "Fringer EF-FX Pro Canon EF-S на X-Mount",
+    "category": "Адаптеры",
+    "description": "Единица из каталога ЦАТ, строка 31. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 31,
+    "id": 21
+  },
+  {
+    "inventory_code": "AD3",
+    "name": "Fringer EF-FX Pro II Canon EF-S на X-Mount",
+    "category": "Адаптеры",
+    "description": "Единица из каталога ЦАТ, строка 32. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 32,
+    "id": 22
+  },
+  {
+    "inventory_code": "AD6",
+    "name": "Sigma MC-11 Canon EF на Sony E",
+    "category": "Адаптеры",
+    "description": "Единица из каталога ЦАТ, строка 33. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 33,
+    "id": 23
+  },
+  {
+    "inventory_code": "CL1",
+    "name": "Yongnuo YN900II",
+    "category": "Постоянный свет",
+    "description": "Единица из каталога ЦАТ, строка 35. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 35,
+    "id": 24
+  },
+  {
+    "inventory_code": "CL2",
+    "name": "Yongnuo YN900II",
+    "category": "Постоянный свет",
+    "description": "Единица из каталога ЦАТ, строка 36. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 36,
+    "id": 25
+  },
+  {
+    "inventory_code": "CL3",
+    "name": "Yongnuo YN900II",
+    "category": "Постоянный свет",
+    "description": "Единица из каталога ЦАТ, строка 37. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 37,
+    "id": 26
+  },
+  {
+    "inventory_code": "CL4",
+    "name": "Yongnuo YN300III",
+    "category": "Постоянный свет",
+    "description": "Единица из каталога ЦАТ, строка 38. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 38,
+    "id": 27
+  },
+  {
+    "inventory_code": "CL5",
+    "name": "Yongnuo YN300III",
+    "category": "Постоянный свет",
+    "description": "Единица из каталога ЦАТ, строка 39. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 39,
+    "id": 28
+  },
+  {
+    "inventory_code": "CL6",
+    "name": "Yongnuo YN300III",
+    "category": "Постоянный свет",
+    "description": "Единица из каталога ЦАТ, строка 40. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 40,
+    "id": 29
+  },
+  {
+    "inventory_code": "CL7",
+    "name": "Yongnuo YN320",
+    "category": "Постоянный свет",
+    "description": "Единица из каталога ЦАТ, строка 41. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 41,
+    "id": 30
+  },
+  {
+    "inventory_code": "CL13",
+    "name": "Zhiyun MOLUS X100",
+    "category": "Постоянный свет",
+    "description": "Единица из каталога ЦАТ, строка 42. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 42,
+    "id": 31
+  },
+  {
+    "inventory_code": "CL14",
+    "name": "Zhiyun MOLUS X60",
+    "category": "Постоянный свет",
+    "description": "Единица из каталога ЦАТ, строка 43. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 43,
+    "id": 32
+  },
+  {
+    "inventory_code": "PL5",
+    "name": "Вспышка Canon 600EX-RT",
+    "category": "Вспышки",
+    "description": "Единица из каталога ЦАТ, строка 45. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 45,
+    "id": 33
+  },
+  {
+    "inventory_code": "PL2",
+    "name": "Вспышка YONGNUO YN685II",
+    "category": "Вспышки",
+    "description": "Единица из каталога ЦАТ, строка 46. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 46,
+    "id": 34
+  },
+  {
+    "inventory_code": "PL6",
+    "name": "Вспышка Godox Witstro AD100Pro",
+    "category": "Вспышки",
+    "description": "Единица из каталога ЦАТ, строка 47. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 47,
+    "id": 35
+  },
+  {
+    "inventory_code": "PL7",
+    "name": "Вспышка Godox Witstro AD100Pro",
+    "category": "Вспышки",
+    "description": "Единица из каталога ЦАТ, строка 48. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 48,
+    "id": 36
+  },
+  {
+    "inventory_code": "PL4",
+    "name": "Вспышка Godox TT685II",
+    "category": "Вспышки",
+    "description": "Единица из каталога ЦАТ, строка 49. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 49,
+    "id": 37
+  },
+  {
+    "inventory_code": "SD2",
+    "name": "Hollyland Lark Max",
+    "category": "Звук",
+    "description": "Единица из каталога ЦАТ, строка 51. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 51,
+    "id": 38
+  },
+  {
+    "inventory_code": "SD3",
+    "name": "Hollyland Lark Max",
+    "category": "Звук",
+    "description": "Единица из каталога ЦАТ, строка 52. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 52,
+    "id": 39
+  },
+  {
+    "inventory_code": "SD4",
+    "name": "Saramonic VmicLink5",
+    "category": "Звук",
+    "description": "Единица из каталога ЦАТ, строка 53. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 53,
+    "id": 40
+  },
+  {
+    "inventory_code": "SD7",
+    "name": "SYNCO G4",
+    "category": "Звук",
+    "description": "Единица из каталога ЦАТ, строка 54. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 54,
+    "id": 41
+  },
+  {
+    "inventory_code": "SD5",
+    "name": "Sennheiser EW 112P G4-B",
+    "category": "Звук",
+    "description": "Единица из каталога ЦАТ, строка 55. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 55,
+    "id": 42
+  },
+  {
+    "inventory_code": "TS1",
+    "name": "DJI Ronin-SC (студент должен показать, что умеет настраивать стабилизатор)",
+    "category": "Штативы и стабилизаторы",
+    "description": "Единица из каталога ЦАТ, строка 57. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 57,
+    "id": 43
+  },
+  {
+    "inventory_code": "TR17",
+    "name": "DJI RS 4 Pro Combo (студент должен показать, что умеет настраивать стабилизатор)",
+    "category": "Штативы и стабилизаторы",
+    "description": "Единица из каталога ЦАТ, строка 58. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 58,
+    "id": 44
+  },
+  {
+    "inventory_code": "TR6",
+    "name": "Manfrotto be free",
+    "category": "Штативы и стабилизаторы",
+    "description": "Единица из каталога ЦАТ, строка 59. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 59,
+    "id": 45
+  },
+  {
+    "inventory_code": "TR7",
+    "name": "Manfrotto be free",
+    "category": "Штативы и стабилизаторы",
+    "description": "Единица из каталога ЦАТ, строка 60. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 60,
+    "id": 46
+  },
+  {
+    "inventory_code": "TR9",
+    "name": "Sachler Ace",
+    "category": "Штативы и стабилизаторы",
+    "description": "Единица из каталога ЦАТ, строка 61. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 61,
+    "id": 47
+  },
+  {
+    "inventory_code": "TR10",
+    "name": "Green Bean HDV Elite 618",
+    "category": "Штативы и стабилизаторы",
+    "description": "Единица из каталога ЦАТ, строка 62. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 62,
+    "id": 48
+  },
+  {
+    "inventory_code": "TR14",
+    "name": "Монопод Manfrotto MV MXPRO 500",
+    "category": "Штативы и стабилизаторы",
+    "description": "Единица из каталога ЦАТ, строка 63. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 63,
+    "id": 49
+  },
+  {
+    "inventory_code": "ST17",
+    "name": "GreenBean GBStand 280 GTA",
+    "category": "Стойки",
+    "description": "Единица из каталога ЦАТ, строка 65. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 65,
+    "id": 50
+  },
+  {
+    "inventory_code": "ST18",
+    "name": "GreenBean GBStand 280 GTA",
+    "category": "Стойки",
+    "description": "Единица из каталога ЦАТ, строка 66. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 66,
+    "id": 51
+  },
+  {
+    "inventory_code": "ST19",
+    "name": "GreenBean GBStand 280 GTA",
+    "category": "Стойки",
+    "description": "Единица из каталога ЦАТ, строка 67. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 67,
+    "id": 52
+  },
+  {
+    "inventory_code": "ST20",
+    "name": "FE B8510/H",
+    "category": "Стойки",
+    "description": "Единица из каталога ЦАТ, строка 68. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 68,
+    "id": 53
+  },
+  {
+    "inventory_code": "ST21",
+    "name": "FE B8510/H",
+    "category": "Стойки",
+    "description": "Единица из каталога ЦАТ, строка 69. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 69,
+    "id": 54
+  },
+  {
+    "inventory_code": "ST24",
+    "name": "GRIFON-2600",
+    "category": "Стойки",
+    "description": "Единица из каталога ЦАТ, строка 70. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 70,
+    "id": 55
+  },
+  {
+    "inventory_code": "ST25",
+    "name": "GRIFON-2600",
+    "category": "Стойки",
+    "description": "Единица из каталога ЦАТ, строка 71. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 71,
+    "id": 56
+  },
+  {
+    "inventory_code": "ST26",
+    "name": "GRIFON-2600",
+    "category": "Стойки",
+    "description": "Единица из каталога ЦАТ, строка 72. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 72,
+    "id": 57
+  },
+  {
+    "inventory_code": "ST27",
+    "name": "GRIFON-2600",
+    "category": "Стойки",
+    "description": "Единица из каталога ЦАТ, строка 73. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 73,
+    "id": 58
+  },
+  {
+    "inventory_code": "ST28",
+    "name": "GRIFON-2600",
+    "category": "Стойки",
+    "description": "Единица из каталога ЦАТ, строка 74. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 74,
+    "id": 59
+  },
+  {
+    "inventory_code": "LOCAL-ST-75",
+    "name": "Стойка маленькая (no name)",
+    "category": "Стойки",
+    "description": "Единица из каталога ЦАТ, строка 75. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 75,
+    "id": 60
+  },
+  {
+    "inventory_code": "LOCAL-ST-76",
+    "name": "Стойка маленькая (no name)",
+    "category": "Стойки",
+    "description": "Единица из каталога ЦАТ, строка 76. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 76,
+    "id": 61
+  },
+  {
+    "inventory_code": "BB1",
+    "name": "сумка Vanguard Vesta Aspire 15, серая",
+    "category": "Сумки и рюкзаки",
+    "description": "Единица из каталога ЦАТ, строка 78. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 78,
+    "id": 62
+  },
+  {
+    "inventory_code": "BB2",
+    "name": "сумка Vanguard Veo GO 15M BK, черная",
+    "category": "Сумки и рюкзаки",
+    "description": "Единица из каталога ЦАТ, строка 79. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 79,
+    "id": 63
+  },
+  {
+    "inventory_code": "BB3",
+    "name": "сумка Vanguard Veo Select 22S, черная",
+    "category": "Сумки и рюкзаки",
+    "description": "Единица из каталога ЦАТ, строка 80. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 80,
+    "id": 64
+  },
+  {
+    "inventory_code": "BB4",
+    "name": "сумка Vanguard Veo GO 34M , коричневая",
+    "category": "Сумки и рюкзаки",
+    "description": "Единица из каталога ЦАТ, строка 81. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 81,
+    "id": 65
+  },
+  {
+    "inventory_code": "BB5",
+    "name": "сумка Vanguard Veo GO 18M , коричневая",
+    "category": "Сумки и рюкзаки",
+    "description": "Единица из каталога ЦАТ, строка 82. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 82,
+    "id": 66
+  },
+  {
+    "inventory_code": "BB6",
+    "name": "сумка Vanguard Veo GO 21M , коричневая",
+    "category": "Сумки и рюкзаки",
+    "description": "Единица из каталога ЦАТ, строка 83. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 83,
+    "id": 67
+  },
+  {
+    "inventory_code": "BB7",
+    "name": "рюкзак Vanguard Veo GO 42M , черный",
+    "category": "Сумки и рюкзаки",
+    "description": "Единица из каталога ЦАТ, строка 84. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 84,
+    "id": 68
+  },
+  {
+    "inventory_code": "BB8",
+    "name": "рюкзак Vanguard Veo GO 46M , черный",
+    "category": "Сумки и рюкзаки",
+    "description": "Единица из каталога ЦАТ, строка 85. Доступность в стенде демонстрационная.",
+    "condition": "ready",
+    "source_row": 85,
+    "id": 69
+  },
+  {
+    "inventory_code": "CM4",
+    "name": "Fujifilm XT3 silver",
+    "category": "Камеры",
+    "description": "Единица из каталога ЦАТ, строка 8. Доступность в стенде демонстрационная.",
+    "condition": "maintenance",
+    "source_row": 8,
+    "id": 70
+  }
+]

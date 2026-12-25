@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ЦАТ · Оборудование</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Главная ЦАТ"
+        ><span class="brand-mark">цат</span
+        ><span>Центр аудиовизуальных<br />технологий</span></a
+      >
+      <div class="workspace">НИУ ВШЭ · Санкт-Петербург</div>
+      <nav aria-label="Навигация">
+        <button class="nav active" data-page="overview">
+          <span>◫</span> Обзор
+        </button>
+        <button class="nav" data-page="bookings">
+          <span>▤</span> Заявки
+          <span id="pending-count" class="nav-count"></span>
+        </button>
+        <button class="nav" data-page="catalog">
+          <span>▦</span> Оборудование
+        </button>
+        <button class="nav" data-page="favorites">
+          <span>☆</span> Избранное
+        </button>
+        <button class="nav" data-page="profile">
+          <span>○</span> Мой профиль
+        </button>
+        <button class="nav admin-only" data-page="analytics">
+          <span>▥</span> Аналитика
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="live-dot"></span> Учебный стенд<br /><small
+          >Проверка принадлежности к ВШЭ<br />заменена демо-профилями</small
+        >
+      </div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <span class="breadcrumb"
+          >Рабочее пространство / <span id="breadcrumb-page">Обзор</span></span
+        >
+        <div class="identity">
+          <label class="sr-only" for="actor">Демонстрационный профиль</label
+          ><select id="actor">
+            <option value="admin-1">Администратор · демо</option>
+            <option value="student-1">Студент · демо</option>
+            <option value="staff-1">Сотрудник · демо</option></select
+          ><span class="avatar">ЦТ</span>
+        </div>
+      </header>
+      <div class="content">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow" id="page-context">
+              ОБОРУДОВАНИЕ И БРОНИРОВАНИЯ
+            </div>
+            <h1 id="page-title">Всё готово к съёмке</h1>
+            <p id="page-description">
+              Заявки, доступность и возвраты в одном месте.
+            </p>
+          </div>
+          <div class="heading-actions">
+            <button class="button secondary" id="refresh">Обновить</button
+            ><button class="button primary" id="new-booking">
+              + Новая заявка
+            </button>
+          </div>
+        </div>
+        <div id="error" role="alert" hidden></div>
+        <section id="access" class="panel" hidden>
+          <h2>Доступ к учебному стенду</h2>
+          <form id="access-form">
+            <label
+              >Пароль стенда<input
+                id="access-key"
+                type="password"
+                autocomplete="current-password"
+                required /></label
+            ><button class="button primary">Войти</button>
+          </form>
+        </section>
+        <section id="page-content" aria-live="polite"></section>
+      </div>
+      <footer>
+        ЦАТ · Система бронирования оборудования
+        <span>Семён Саломанов и Павел Шаравин</span>
+      </footer>
+    </main>
+    <dialog id="booking-dialog">
+      <form id="booking-form">
+        <div class="dialog-heading">
+          <h2 id="booking-title">Новая заявка</h2>
+          <button
+            type="button"
+            class="icon-button close-dialog"
+            aria-label="Закрыть"
+          >
+            ×
+          </button>
+        </div>
+        <p class="muted">
+          Период указывается по времени Санкт-Петербурга, UTC+3.
+        </p>
+        <label
+          >Оборудование<select
+            name="equipment_id"
+            id="booking-equipment"
+            required
+          ></select
+        ></label>
+        <div class="two-columns">
+          <label
+            >Начало<input
+              type="datetime-local"
+              name="start_at"
+              required /></label
+          ><label
+            >Возврат<input type="datetime-local" name="end_at" required
+          /></label>
+        </div>
+        <label
+          >Цель использования<textarea
+            name="purpose"
+            minlength="5"
+            maxlength="300"
+            rows="3"
+            placeholder="Например, съёмка интервью для учебного проекта"
+            required
+          ></textarea>
+        </label>
+        <p id="form-error" class="form-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="button secondary close-dialog">
+            Отмена</button
+          ><button class="button primary" type="submit">
+            Отправить заявку
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="action-dialog">
+      <form id="action-form">
+        <div class="dialog-heading">
+          <h2 id="action-title"></h2>
+          <button
+            type="button"
+            class="icon-button close-dialog"
+            aria-label="Закрыть"
+          >
+            ×
+          </button>
+        </div>
+        <label id="condition-label" hidden
+          >Состояние при возврате<select id="return-condition">
+            <option value="good">Исправно</option>
+            <option value="damaged">Требует обслуживания</option>
+          </select></label
+        ><label id="action-comment-label"
+          >Комментарий<textarea
+            id="action-comment"
+            rows="3"
+            maxlength="500"
+          ></textarea>
+        </label>
+        <p id="action-error" class="form-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="button secondary close-dialog">
+            Отмена</button
+          ><button class="button primary">Подтвердить</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="history-dialog">
+      <div class="dialog-heading">
+        <h2>История заявки</h2>
+        <button
+          type="button"
+          class="icon-button close-dialog"
+          aria-label="Закрыть"
+        >
+          ×
+        </button>
+      </div>
+      <div id="history-content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
