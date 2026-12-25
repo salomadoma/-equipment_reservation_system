@@ -53,8 +53,6 @@ class BookingCreate(BaseModel):
         require_aware(self.end_at)
         if self.end_at <= self.start_at:
             raise ValueError('end_at должно быть позже start_at')
-        if self.start_at < now():
-            raise ValueError('Нельзя забронировать прошедший период')
         return self
 
 
@@ -314,6 +312,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
                     if previous['digest'] != digest:
                         raise HTTPException(409, 'Этот ключ запроса уже использован с другими данными')
                     return as_booking(get_booking(cx, previous['booking_id'], x_actor_id))
+            if body.start_at < now():
+                raise HTTPException(422, 'Нельзя забронировать прошедший период')
             equipment_exists(cx, body.equipment_id)
             check_student_limits(cx, x_actor_id)
             if has_overlap(cx, body.equipment_id, iso(body.start_at), iso(body.end_at)):
@@ -353,6 +353,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
             r = get_booking(cx, booking_id, x_actor_id)
             if r['status'] not in ('pending','needs_info'):
                 raise HTTPException(409, 'Изменение возможно только до решения администратора')
+            if body.start_at < now():
+                raise HTTPException(422, 'Нельзя забронировать прошедший период')
             equipment_exists(cx, r['equipment_id'])
             check_student_limits(cx, x_actor_id, booking_id)
             if has_overlap(cx, r['equipment_id'], iso(body.start_at), iso(body.end_at), booking_id):

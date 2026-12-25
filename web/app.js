@@ -260,7 +260,11 @@ async function overview() {
 function catalogCard(item, recommended = false) {
   const saved = state.favorites.some((favorite) => favorite.id === item.id);
   const available = item.available_for_period ?? item.available_now;
-  return `<article class="equipment-card"><div class="card-top"><span class="equipment-code">${escape(item.inventory_code)}</span>${badge(item.condition === "maintenance" ? "maintenance" : available ? "ready" : "issued")}</div><h2>${escape(item.name)}</h2><p>${escape(item.category)}${recommended ? `<br>${escape(item.reason)}` : ""}</p><div class="actions">${!isAdmin() ? `<button class="button secondary small" data-book="${item.id}" ${item.condition !== "ready" || !available ? "disabled" : ""}>Забронировать</button><button class="text-button" data-favorite="${item.id}" aria-label="${saved ? "Убрать из избранного" : "В избранное"}">${saved ? "★" : "☆"}</button>` : `<span class="muted">${available ? "Доступно для заявки" : "Недоступно на выбранный период"}</span>`}</div></article>`;
+  const availabilityBadge =
+    item.condition === "maintenance"
+      ? badge("maintenance")
+      : `<span class="status ${available ? "ready" : "issued"}">${available ? "Свободно" : "Занято"}</span>`;
+  return `<article class="equipment-card"><div class="card-top"><span class="equipment-code">${escape(item.inventory_code)}</span>${availabilityBadge}</div><h2>${escape(item.name)}</h2><p>${escape(item.category)}${recommended ? `<br>${escape(item.reason)}` : ""}</p><div class="actions">${!isAdmin() ? `<button class="button secondary small" data-book="${item.id}" ${item.condition !== "ready" || !available ? "disabled" : ""}>Забронировать</button><button class="text-button" data-favorite="${item.id}" aria-label="${saved ? "Убрать из избранного" : "В избранное"}">${saved ? "★" : "☆"}</button>` : `<span class="muted">${available ? "Доступно для заявки" : "Недоступно на выбранный период"}</span>`}</div></article>`;
 }
 
 async function catalog(favoritesOnly = false) {

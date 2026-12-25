@@ -27,7 +27,7 @@ def test_profile_changes_recommendations_and_favorites_survive_restart(tmp_path)
         assert request(client, 'GET', '/favorites', actor='student-2').json() == []
 
 
-def test_concurrent_requests_and_idempotency(tmp_path):
+def test_concurrent_requests_and_idempotency(tmp_path, monkeypatch):
     with TestClient(create_app(str(tmp_path / 'concurrent.db'))) as client:
         payload = {'equipment_id': 1, 'purpose': 'Съёмка интервью', **window()}
         def reserve(actor):
@@ -42,6 +42,11 @@ def test_concurrent_requests_and_idempotency(tmp_path):
         assert first.json()['id'] == retry.json()['id']
         payload['purpose'] = 'Совершенно другая цель'
         assert client.post('/bookings', headers=headers, json=payload).status_code == 409
+        payload['purpose'] = 'Съёмка интервью'
+        later = datetime.fromisoformat(payload['start_at']) + timedelta(minutes=10)
+        monkeypatch.setattr('api.main.now', lambda: later)
+        assert client.post('/bookings', headers=headers, json=payload).json()['id'] == first.json()['id']
+        assert request(client,'POST','/bookings',actor='student-2',json=payload).status_code == 422
 
 
 def test_analytics_and_invalid_input(tmp_path):
