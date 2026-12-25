@@ -12,7 +12,7 @@ MOSCOW = timezone(timedelta(hours=3))
 STATUS = {'pending': 'На рассмотрении', 'needs_info': 'Нужно уточнение', 'approved': 'Одобрено',
           'issued': 'Выдано', 'overdue': 'Просрочено', 'returned': 'Возвращено',
           'rejected': 'Отклонено', 'cancelled': 'Отменено'}
-HELP = '''ЦАТ · Бронирование оборудования
+HELP = '''ЦАВТ · Бронирование оборудования
 /help — все команды
 /catalog [поиск] — каталог и поиск техники
 /available начало | конец — свободная техника на период
@@ -28,10 +28,15 @@ HELP = '''ЦАТ · Бронирование оборудования
 /favorites — моё избранное
 /subscribe — включить уведомления
 /unsubscribe — отключить уведомления
+/id — мой Telegram ID
+/admin — вход администратора
 
 Даты по Санкт-Петербургу, UTC+3. Формат 27.12.2026 12:00.
-Категория сотрудника выбирается как «сотрудник». Проверка принадлежности к ВШЭ в учебном стенде заменена демо-профилем.
 Прервать создание заявки можно командой /stop.'''
+ADMIN_HELP = '''/requests — заявки на рассмотрении
+/approve номер — одобрить заявку
+/reject номер причина — отклонить заявку
+/logout — выйти из режима администратора'''
 
 
 def parse_date(value):
@@ -95,11 +100,16 @@ class Bot:
             text = text[end:].lstrip('\n')
 
     async def handle(self, update):
+        if update.get('callback_query'):
+            await self.handle_callback(update['callback_query'])
+            return
         message = update.get('message', {})
         chat = message.get('chat', {})
         if chat.get('type') != 'private' or not isinstance(message.get('text'), str):
             return
         chat_id = chat['id']
+        if message.get('from', {}).get('id') != chat_id:
+            return
         actor = f'tg-{chat_id}'
         await self.api('POST', '/telegram/users', body={
             'chat_id': chat_id, 'display_name': (message.get('from', {}).get('first_name') or 'Участник')[:80]})
@@ -115,7 +125,11 @@ class Bot:
                 self.dialogs.pop(chat_id, None)
                 await self.command(command, argument.strip(), actor, chat_id)
             elif chat_id in self.dialogs:
-                await self.booking_step(chat_id, actor, text, update['update_id'])
+                if self.dialogs[chat_id]['step'] == 'reject':
+                    await self.reject_booking(actor, chat_id, self.dialogs[chat_id]['booking_id'], text)
+                    self.dialogs.pop(chat_id, None)
+                else:
+                    await self.booking_step(chat_id, actor, text, update['update_id'])
             else:
                 await self.send(chat_id, 'Выберите команду. /help — список возможностей, /book — новая заявка.')
         except (ValueError, KeyError) as error:
@@ -130,7 +144,36 @@ class Bot:
 
     async def command(self, command, argument, actor, chat):
         if command in ('/start', '/help'):
-            await self.send(chat, HELP)
+            try:
+                profile = await self.api('GET', '/profile', actor)
+                admin = profile['role'] == 'admin'
+            except ValueError:
+                admin = False
+            await self.send(chat, HELP + ('\n\n' + ADMIN_HELP if admin else ''))
+        elif command == '/id':
+            await self.send(chat, f'Ваш Telegram ID — {chat}')
+        elif command == '/admin':
+            await self.api('POST', '/telegram/admin/login', body={'chat_id': chat})
+            await self.send(chat, 'Вы вошли как администратор.\n\n' + ADMIN_HELP)
+        elif command == '/logout':
+            await self.api('POST', '/telegram/admin/logout', body={'chat_id': chat})
+            await self.send(chat, 'Вы вышли из режима администратора.')
+        elif command == '/requests':
+            await self.admin_requests(actor, chat)
+        elif command in ('/approve', '/reject'):
+            parts = argument.split(maxsplit=1)
+            if not parts or not parts[0].isdigit() or int(parts[0]) <= 0:
+                raise ValueError(f'Укажите номер заявки после {command}')
+            booking_id = int(parts[0])
+            if booking_id > 9223372036854775807:
+                raise ValueError('Некорректный номер заявки')
+            comment = parts[1] if len(parts) > 1 else ''
+            if command == '/approve':
+                await self.approve_booking(actor, chat, booking_id, comment)
+            elif comment:
+                await self.reject_booking(actor, chat, booking_id, comment)
+            else:
+                await self.request_rejection_reason(actor, chat, booking_id)
         elif command in ('/catalog', '/available'):
             items = await self.api('GET', '/equipment', actor)
             if command == '/available':
@@ -157,7 +200,7 @@ class Bot:
         elif command == '/edit':
             parts = [part.strip() for part in argument.split('|')]
             if len(parts) != 4 or not parts[0].isdigit():
-                raise ValueError('Пример /edit 1 | 27.12.2026 12:00 | 27.12.2026 16:00 | Съёмка учебного фильма')
+                raise ValueError('Пример /edit 1 | 27.12.2026 12:00 | 27.12.2026 16:00 | Съёмка фильма')
             await self.api('PATCH', f'/bookings/{int(parts[0])}', actor, {'start_at': parse_date(parts[1]), 'end_at': parse_date(parts[2]), 'purpose': parts[3]})
             await self.send(chat, 'Заявка исправлена и отправлена на повторное рассмотрение.')
         elif command in ('/cancel', '/history'):
@@ -192,6 +235,80 @@ class Bot:
             await self.send(chat, f"{item['inventory_code']} добавлен в избранное. /favorites — весь список.")
         else:
             await self.send(chat, 'Неизвестная команда. /help — список доступных команд.')
+
+    async def require_admin(self, actor):
+        profile = await self.api('GET', '/profile', actor)
+        if profile['role'] != 'admin':
+            raise ValueError('Войдите как администратор командой /admin')
+
+    async def admin_requests(self, actor, chat):
+        await self.require_admin(actor)
+        bookings = await self.api('GET', '/bookings', actor)
+        waiting = [booking for booking in bookings if booking['status'] in ('pending', 'needs_info')]
+        if not waiting:
+            await self.send(chat, 'Заявок на рассмотрении нет.')
+            return
+        directory = {person['id']: person for person in await self.api('GET', '/directory', actor)}
+        waiting.sort(key=lambda booking: (directory[booking['student_id']]['user_type'] != 'staff', booking['id']))
+        items = await self.api('GET', '/equipment', actor)
+        await self.send(chat, f'Ожидают решения — {len(waiting)}')
+        for booking in waiting[:20]:
+            person = directory[booking['student_id']]
+            buttons = []
+            if booking['status'] == 'pending':
+                buttons.append({'text': 'Одобрить', 'callback_data': f"review:approve:{booking['id']}"})
+            buttons.append({'text': 'Отклонить', 'callback_data': f"review:reject:{booking['id']}"})
+            kind = 'Сотрудник' if person['user_type'] == 'staff' else 'Студент'
+            await self.send(chat, f"{person['display_name']} · {kind}\n" + booking_text(booking, items),
+                            reply_markup={'inline_keyboard': [buttons]})
+        if len(waiting) > 20:
+            await self.send(chat, 'Показаны первые 20 заявок. После обработки обновите список через /requests.')
+
+    async def approve_booking(self, actor, chat, booking_id, comment=''):
+        await self.require_admin(actor)
+        await self.api('POST', f'/bookings/{booking_id}/decision', actor,
+                       {'decision': 'approve', 'comment': comment or None})
+        await self.send(chat, f'Заявка #{booking_id} одобрена.')
+
+    async def reject_booking(self, actor, chat, booking_id, comment):
+        await self.require_admin(actor)
+        if not comment.strip():
+            raise ValueError('Укажите причину отказа.')
+        await self.api('POST', f'/bookings/{booking_id}/decision', actor,
+                       {'decision': 'reject', 'comment': comment.strip()})
+        await self.send(chat, f'Заявка #{booking_id} отклонена.')
+
+    async def request_rejection_reason(self, actor, chat, booking_id):
+        await self.require_admin(actor)
+        booking = await self.api('GET', f'/bookings/{booking_id}', actor)
+        if booking['status'] not in ('pending', 'needs_info'):
+            raise ValueError('Заявка уже обработана. Обновите список через /requests.')
+        self.dialogs[chat] = {'step': 'reject', 'booking_id': booking_id}
+        await self.send(chat, f'Укажите причину отказа по заявке #{booking_id}. /stop — отмена.')
+
+    async def handle_callback(self, callback):
+        message = callback.get('message', {})
+        chat = message.get('chat', {})
+        sender = callback.get('from', {})
+        if chat.get('type') != 'private' or sender.get('id') != chat.get('id'):
+            return
+        await self.telegram('answerCallbackQuery', callback_query_id=callback['id'])
+        chat_id = chat['id']
+        actor = f'tg-{chat_id}'
+        try:
+            parts = callback.get('data', '').split(':')
+            if (len(parts) != 3 or parts[0] != 'review' or not parts[2].isdigit()
+                    or len(parts[2]) > 19 or not 0 < int(parts[2]) <= 9223372036854775807):
+                raise ValueError('Кнопка недоступна. Обновите список через /requests.')
+            self.dialogs.pop(chat_id, None)
+            if parts[1] == 'approve':
+                await self.approve_booking(actor, chat_id, int(parts[2]))
+            elif parts[1] == 'reject':
+                await self.request_rejection_reason(actor, chat_id, int(parts[2]))
+            else:
+                raise ValueError('Кнопка недоступна. Обновите список через /requests.')
+        except ValueError as error:
+            await self.send(chat_id, str(error))
 
     async def booking_step(self, chat, actor, text, update_id):
         dialog = self.dialogs[chat]
@@ -254,7 +371,8 @@ class Bot:
         try:
             while True:
                 try:
-                    updates = await self.telegram('getUpdates', offset=offset, timeout=25, allowed_updates=['message'])
+                    updates = await self.telegram('getUpdates', offset=offset, timeout=25,
+                                                  allowed_updates=['message', 'callback_query'])
                     for update in updates:
                         try:
                             await self.handle(update)

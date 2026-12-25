@@ -32,7 +32,7 @@ def read_inventory(path):
                 continue
             items.append({
                 "inventory_code": code, "name": name, "category": category,
-                "description": f"Единица из каталога ЦАТ, строка {row_number}. Доступность в стенде демонстрационная.",
+                "description": '',
                 "condition": "maintenance" if str(row[3]).strip().lower() == "сломан" else "ready",
                 "source_row": row_number,
             })

@@ -1,10 +1,8 @@
 openapi: 3.1.0
 info:
-  title: ЦАТ · Бронирование оборудования
-  description: 'Учебный прототип системы бронирования техники. Тестовые акторы: `student-1`,
-    `student-2`, `admin-1` через заголовок `X-Actor-Id`. **Важно:** заголовок не является
-    безопасной аутентификацией. Telegram-бот и веб-панель используют эти же операции.
-    Проверка принадлежности к НИУ ВШЭ заменена демонстрационным профилем.'
+  title: ЦАВТ · Бронирование оборудования
+  description: Каталог, бронирование, согласование, выдача и возврат оборудования
+    ЦАВТ.
   version: 2.0.0
 paths:
   /equipment:
@@ -51,7 +49,7 @@ paths:
                   $ref: '#/components/schemas/EquipmentOut'
                 title: Response List Equipment Equipment Get
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -93,7 +91,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/EquipmentOut'
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -145,7 +143,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/BookingOut'
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -183,7 +181,7 @@ paths:
                   $ref: '#/components/schemas/BookingOut'
                 title: Response List Bookings Bookings Get
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -225,7 +223,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/BookingOut'
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -272,7 +270,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/BookingOut'
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -314,7 +312,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/BookingOut'
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -362,7 +360,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/BookingOut'
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -404,7 +402,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/BookingOut'
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -452,7 +450,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/BookingOut'
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -488,7 +486,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/JobOut'
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -527,7 +525,7 @@ paths:
                   $ref: '#/components/schemas/EventOut'
                 title: Response Events Admin Events Get
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -553,7 +551,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -575,7 +573,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -606,7 +604,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -646,7 +644,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -681,7 +679,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -722,7 +720,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -757,7 +755,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -798,7 +796,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -838,7 +836,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -873,7 +871,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -908,7 +906,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -943,7 +941,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -978,7 +976,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -1020,7 +1018,91 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
+        '403':
+          description: Недостаточно прав или бизнес-ограничение
+        '404':
+          description: Ресурс не найден или недоступен текущему пользователю
+        '409':
+          description: Конфликт состояния или интервалов бронирования
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /telegram/admin/login:
+    post:
+      tags:
+      - Telegram
+      summary: Telegram Admin Login
+      operationId: telegram_admin_login_telegram_admin_login_post
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: x-bot-key
+        in: header
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: X-Bot-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelegramAdminSession'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Требуется авторизация
+        '403':
+          description: Недостаточно прав или бизнес-ограничение
+        '404':
+          description: Ресурс не найден или недоступен текущему пользователю
+        '409':
+          description: Конфликт состояния или интервалов бронирования
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /telegram/admin/logout:
+    post:
+      tags:
+      - Telegram
+      summary: Telegram Admin Logout
+      operationId: telegram_admin_logout_telegram_admin_logout_post
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: x-bot-key
+        in: header
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: X-Bot-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelegramAdminSession'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -1056,7 +1138,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -1104,7 +1186,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -1140,7 +1222,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -1182,7 +1264,7 @@ paths:
             application/json:
               schema: {}
         '401':
-          description: Неизвестный пользователь (демо-идентификация)
+          description: Требуется авторизация
         '403':
           description: Недостаточно прав или бизнес-ограничение
         '404':
@@ -1467,6 +1549,16 @@ components:
       required:
       - condition
       title: ReturnRequest
+    TelegramAdminSession:
+      properties:
+        chat_id:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Chat Id
+      type: object
+      required:
+      - chat_id
+      title: TelegramAdminSession
     TelegramUser:
       properties:
         chat_id:

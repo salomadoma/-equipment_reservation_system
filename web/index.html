@@ -3,17 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ЦАТ · Оборудование</title>
+    <title>ЦАВТ · Оборудование</title>
     <link rel="stylesheet" href="/static/style.css" />
     <script src="/static/app.js" defer></script>
   </head>
   <body>
     <aside class="sidebar">
-      <a class="brand" href="/" aria-label="Главная ЦАТ"
-        ><span class="brand-mark">цат</span
+      <a class="brand" href="/" aria-label="Главная ЦАВТ"
+        ><span class="brand-mark">цавт</span
         ><span>Центр аудиовизуальных<br />технологий</span></a
       >
-      <div class="workspace">НИУ ВШЭ · Санкт-Петербург</div>
       <nav aria-label="Навигация">
         <button class="nav active" data-page="overview">
           <span>◫</span> Обзор
@@ -25,46 +24,32 @@
         <button class="nav" data-page="catalog">
           <span>▦</span> Оборудование
         </button>
-        <button class="nav" data-page="favorites">
+        <button class="nav user-only" data-page="favorites">
           <span>☆</span> Избранное
         </button>
-        <button class="nav" data-page="profile">
+        <button class="nav user-only" data-page="profile">
           <span>○</span> Мой профиль
         </button>
         <button class="nav admin-only" data-page="analytics">
           <span>▥</span> Аналитика
         </button>
       </nav>
-      <div class="sidebar-bottom">
-        <span class="live-dot"></span> Учебный стенд<br /><small
-          >Проверка принадлежности к ВШЭ<br />заменена демо-профилями</small
-        >
-      </div>
     </aside>
     <main>
       <header class="topbar">
-        <span class="breadcrumb"
-          >Рабочее пространство / <span id="breadcrumb-page">Обзор</span></span
-        >
         <div class="identity">
-          <label class="sr-only" for="actor">Демонстрационный профиль</label
+          <label class="sr-only" for="actor">Профиль</label
           ><select id="actor">
-            <option value="admin-1">Администратор · демо</option>
-            <option value="student-1">Студент · демо</option>
-            <option value="staff-1">Сотрудник · демо</option></select
-          ><span class="avatar">ЦТ</span>
+            <option value="admin-1">Администратор</option>
+            <option value="student-1">Студент</option>
+            <option value="staff-1">Сотрудник</option></select
+          ><span class="avatar">ЦАВТ</span>
         </div>
       </header>
       <div class="content">
         <div class="page-heading">
           <div>
-            <div class="eyebrow" id="page-context">
-              ОБОРУДОВАНИЕ И БРОНИРОВАНИЯ
-            </div>
-            <h1 id="page-title">Всё готово к съёмке</h1>
-            <p id="page-description">
-              Заявки, доступность и возвраты в одном месте.
-            </p>
+            <h1 id="page-title">Обзор</h1>
           </div>
           <div class="heading-actions">
             <button class="button secondary" id="refresh">Обновить</button
@@ -75,10 +60,10 @@
         </div>
         <div id="error" role="alert" hidden></div>
         <section id="access" class="panel" hidden>
-          <h2>Доступ к учебному стенду</h2>
+          <h2>Вход</h2>
           <form id="access-form">
             <label
-              >Пароль стенда<input
+              >Пароль<input
                 id="access-key"
                 type="password"
                 autocomplete="current-password"
@@ -88,10 +73,6 @@
         </section>
         <section id="page-content" aria-live="polite"></section>
       </div>
-      <footer>
-        ЦАТ · Система бронирования оборудования
-        <span>Семён Саломанов и Павел Шаравин</span>
-      </footer>
     </main>
     <dialog id="booking-dialog">
       <form id="booking-form">
@@ -131,7 +112,7 @@
             minlength="5"
             maxlength="300"
             rows="3"
-            placeholder="Например, съёмка интервью для учебного проекта"
+            placeholder="Съёмка интервью"
             required
           ></textarea>
         </label>

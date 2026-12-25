@@ -107,7 +107,7 @@ def test_bot_full_booking_flow_and_notification(tmp_path, monkeypatch):
         async with httpx.AsyncClient(transport=Transport()) as client:
             bot = Bot(client)
             def update(number, text):
-                return {'update_id': number, 'message': {'chat': {'id':123,'type':'private'}, 'from':{'first_name':'Тест'}, 'text':text}}
+                return {'update_id': number, 'message': {'chat': {'id':123,'type':'private'}, 'from':{'id':123,'first_name':'Тест'}, 'text':text}}
             await bot.handle(update(1,'/book CM3'))
             start = datetime.now(timezone.utc) + timedelta(minutes=5)
             from bot.main import MOSCOW

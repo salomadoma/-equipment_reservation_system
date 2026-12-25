@@ -10,20 +10,12 @@ const state = {
   filters: { search: "", category: "", status: "", start: "", end: "" },
 };
 const titles = {
-  overview: "Всё готово к съёмке",
+  overview: "Обзор",
   bookings: "Заявки на оборудование",
   catalog: "Каталог оборудования",
   favorites: "Моё избранное",
   profile: "Мой профиль",
   analytics: "Использование сервиса",
-};
-const navigation = {
-  overview: "Обзор",
-  bookings: "Заявки",
-  catalog: "Оборудование",
-  favorites: "Избранное",
-  profile: "Мой профиль",
-  analytics: "Аналитика",
 };
 const statuses = {
   pending: "На рассмотрении",
@@ -141,6 +133,11 @@ async function load() {
     });
     $("#pending-count").textContent =
       bookings.filter((item) => item.status === "pending").length || "";
+    document.querySelectorAll(".user-only").forEach((element) => {
+      element.hidden = isAdmin();
+    });
+    if (isAdmin() && ["profile", "favorites"].includes(state.page))
+      state.page = "overview";
     $("#new-booking").textContent = isAdmin()
       ? "Каталог техники →"
       : "+ Новая заявка";
@@ -161,6 +158,9 @@ function bookingTable(bookings) {
       const staff =
         owner?.user_type === "staff" ||
         (!isAdmin() && state.profile.user_type === "staff");
+      const requesterName = owner?.display_name || state.profile.display_name;
+      const showStaffLabel =
+        staff && !["Сотрудник", "Сотрудник ЦАВТ"].includes(requesterName);
       const buttons = [
         `<button class="button secondary small" data-history="${booking.id}">История</button>`,
       ];
@@ -192,7 +192,7 @@ function bookingTable(bookings) {
             `<button class="text-button" data-action="cancel" data-id="${booking.id}">Отменить</button>`,
           );
       }
-      return `<tr><td><span class="equipment-title">${escape(item?.name || "Оборудование")}</span><span class="equipment-code">${escape(item?.inventory_code)} · #${booking.id}</span></td><td>${escape(owner?.display_name || state.profile.display_name)}${staff ? '<span class="role-label">Сотрудник</span>' : ""}</td><td>${dateText(booking.start_at)}<br><span class="muted">${dateText(booking.end_at)}</span></td><td>${badge(booking.status)}${booking.review_comment ? `<p class="form-note">${escape(booking.review_comment)}</p>` : ""}</td><td><div class="actions">${buttons.join("")}</div></td></tr>`;
+      return `<tr><td><span class="equipment-title">${escape(item?.name || "Оборудование")}</span><span class="equipment-code">${escape(item?.inventory_code)} · #${booking.id}</span></td><td>${escape(requesterName)}${showStaffLabel ? '<span class="role-label">Сотрудник</span>' : ""}</td><td>${dateText(booking.start_at)}<br><span class="muted">${dateText(booking.end_at)}</span></td><td>${badge(booking.status)}${booking.review_comment ? `<p class="form-note">${escape(booking.review_comment)}</p>` : ""}</td><td><div class="actions">${buttons.join("")}</div></td></tr>`;
     })
     .join("")}</tbody></table></div>`;
 }
@@ -222,7 +222,7 @@ function statistics() {
       new Date(booking.end_at) <= new Date(),
   ).length;
   const ready = state.equipment.filter((item) => item.available_now).length;
-  return `<div class="stats"><div class="stat"><span class="stat-label">Ожидают решения</span><b class="stat-value">${pending}</b><div class="stat-note">Заявки и уточнения</div></div><div class="stat"><span class="stat-label">Оборудование на руках</span><b class="stat-value">${issued}</b><div class="stat-note">Активные выдачи</div></div><div class="stat"><span class="stat-label">Доступно сейчас</span><b class="stat-value">${ready}<small class="muted"> / ${state.equipment.length}</small></b><div class="stat-note">Единиц в каталоге</div></div><div class="stat alert"><span class="stat-label">Просроченные возвраты</span><b class="stat-value">${overdue}</b><div class="stat-note">Требуют внимания</div></div></div>`;
+  return `<div class="stats"><div class="stat"><span class="stat-label">Ожидают решения</span><b class="stat-value">${pending}</b></div><div class="stat"><span class="stat-label">Оборудование на руках</span><b class="stat-value">${issued}</b></div><div class="stat"><span class="stat-label">Доступно сейчас</span><b class="stat-value">${ready}<small class="muted"> / ${state.equipment.length}</small></b></div><div class="stat alert"><span class="stat-label">Просроченные возвраты</span><b class="stat-value">${overdue}</b></div></div>`;
 }
 
 async function overview() {
@@ -264,7 +264,26 @@ function catalogCard(item, recommended = false) {
     item.condition === "maintenance"
       ? badge("maintenance")
       : `<span class="status ${available ? "ready" : "issued"}">${available ? "Свободно" : "Занято"}</span>`;
-  return `<article class="equipment-card"><div class="card-top"><span class="equipment-code">${escape(item.inventory_code)}</span>${availabilityBadge}</div><h2>${escape(item.name)}</h2><p>${escape(item.category)}${recommended ? `<br>${escape(item.reason)}` : ""}</p><div class="actions">${!isAdmin() ? `<button class="button secondary small" data-book="${item.id}" ${item.condition !== "ready" || !available ? "disabled" : ""}>Забронировать</button><button class="text-button" data-favorite="${item.id}" aria-label="${saved ? "Убрать из избранного" : "В избранное"}">${saved ? "★" : "☆"}</button>` : `<span class="muted">${available ? "Доступно для заявки" : "Недоступно на выбранный период"}</span>`}</div></article>`;
+  const reason =
+    recommended && item.reason && item.reason !== "Доступно сейчас"
+      ? `<br>${escape(item.reason)}`
+      : "";
+  const controls = isAdmin()
+    ? ""
+    : `
+    <div class="actions">
+      <button class="button secondary small" data-book="${item.id}"
+        ${item.condition !== "ready" || !available ? "disabled" : ""}>Забронировать</button>
+      <button class="text-button" data-favorite="${item.id}"
+        aria-label="${saved ? "Убрать из избранного" : "В избранное"}">${saved ? "★" : "☆"}</button>
+    </div>`;
+  return `
+    <article class="equipment-card">
+      <div class="card-top"><span class="equipment-code">${escape(item.inventory_code)}</span>${availabilityBadge}</div>
+      <h2>${escape(item.name)}</h2>
+      <p>${escape(item.category)}${reason}</p>
+      ${controls}
+    </article>`;
 }
 
 async function catalog(favoritesOnly = false) {
@@ -286,7 +305,7 @@ async function catalog(favoritesOnly = false) {
         .toLowerCase()
         .includes(state.filters.search.toLowerCase()),
   );
-  content.innerHTML = `<form class="filters" id="catalog-filters"><label class="search">Поиск<input name="search" placeholder="Название или инвентарный код" value="${escape(state.filters.search)}"></label><label>Категория<select name="category"><option value="">Все категории</option>${categories.map((category) => `<option ${state.filters.category === category ? "selected" : ""}>${escape(category)}</option>`).join("")}</select></label><label>Начало · UTC+3<input name="start" type="datetime-local" value="${escape(state.filters.start)}"></label><label>Возврат · UTC+3<input name="end" type="datetime-local" value="${escape(state.filters.end)}"></label><button class="button secondary">Проверить</button><button class="text-button" type="button" data-reset-filters>Сбросить</button></form><p class="muted">Найдено ${items.length} · Названия из каталога ЦАТ. Занятость отражает данные учебного стенда.</p><div class="equipment-grid">${items.map((item) => catalogCard(item)).join("")}</div>${!items.length ? '<p class="empty">По этим условиям оборудование не найдено</p>' : ""}`;
+  content.innerHTML = `<form class="filters" id="catalog-filters"><label class="search">Поиск<input name="search" placeholder="Название или инвентарный код" value="${escape(state.filters.search)}"></label><label>Категория<select name="category"><option value="">Все категории</option>${categories.map((category) => `<option ${state.filters.category === category ? "selected" : ""}>${escape(category)}</option>`).join("")}</select></label><label>Начало · UTC+3<input name="start" type="datetime-local" value="${escape(state.filters.start)}"></label><label>Возврат · UTC+3<input name="end" type="datetime-local" value="${escape(state.filters.end)}"></label><button class="button secondary">Проверить</button><button class="text-button" type="button" data-reset-filters>Сбросить</button></form><p class="muted">Найдено ${items.length}</p><div class="equipment-grid">${items.map((item) => catalogCard(item)).join("")}</div>${!items.length ? '<p class="empty">По этим условиям оборудование не найдено</p>' : ""}`;
 }
 
 function bookings() {
@@ -308,10 +327,14 @@ function bookings() {
 }
 
 async function profilePage() {
+  if (isAdmin()) {
+    state.page = "overview";
+    return overview();
+  }
   const profile = state.profile;
   const categories = [...new Set(state.equipment.map((item) => item.category))];
   const recommended = await api("/recommendations");
-  content.innerHTML = `<div class="panel profile-form"><h2>${escape(profile.display_name)}</h2><p class="form-note">Категория пользователя в учебном стенде выбирается самостоятельно. Система подбирает технику по интересам, избранному и прошлым заявкам.</p>${isAdmin() ? '<p class="muted">Для проверки персонализации выберите профиль студента или сотрудника вверху страницы.</p>' : `<form id="profile-form"><label>Категория пользователя<select name="user_type"><option value="student" ${profile.user_type === "student" ? "selected" : ""}>Студент</option><option value="staff" ${profile.user_type === "staff" ? "selected" : ""}>Сотрудник</option></select></label><label>Интересующая техника<select name="preferred_category"><option value="">Все категории</option>${categories.map((category) => `<option ${profile.preferred_category === category ? "selected" : ""}>${escape(category)}</option>`).join("")}</select></label><label class="check-label"><input type="checkbox" name="subscribed" ${profile.subscribed ? "checked" : ""}>Получать уведомления о заявках</label><button class="button primary">Сохранить профиль</button></form>`}</div><div class="panel-header"><h2>Подбор для вас</h2></div><div class="equipment-grid">${recommended.map((item) => catalogCard(item, true)).join("")}</div>`;
+  content.innerHTML = `<div class="panel profile-form"><form id="profile-form"><label>Категория пользователя<select name="user_type"><option value="student" ${profile.user_type === "student" ? "selected" : ""}>Студент</option><option value="staff" ${profile.user_type === "staff" ? "selected" : ""}>Сотрудник</option></select></label><label>Интересующая техника<select name="preferred_category"><option value="">Все категории</option>${categories.map((category) => `<option ${profile.preferred_category === category ? "selected" : ""}>${escape(category)}</option>`).join("")}</select></label><label class="check-label"><input type="checkbox" name="subscribed" ${profile.subscribed ? "checked" : ""}>Получать уведомления о заявках</label><button class="button primary">Сохранить</button></form></div><div class="panel-header"><h2>Подбор для вас</h2></div><div class="equipment-grid">${recommended.map((item) => catalogCard(item, true)).join("")}</div>`;
 }
 
 async function analyticsPage() {
@@ -324,12 +347,11 @@ async function analyticsPage() {
     }
     return Object.entries(grouped);
   }
-  content.innerHTML = `${statistics()}<div class="panel"><div class="panel-header"><div><h2>Данные для DataLens</h2><p class="muted">Выгрузка заявок за всё время для анализа в DataLens.</p></div><button class="button primary" data-export>Скачать CSV</button></div><p class="form-note"><a href="https://github.com/salomadoma/-equipment_reservation_system/blob/main/docs/datalens.md" target="_blank" rel="noopener">Как построить дашборд в DataLens</a> · данные обновляются через CSV.</p></div><div class="split"><div class="panel"><h2>Статусы заявок</h2>${bars(group("status", statuses))}</div><div class="panel"><h2>Категории оборудования</h2>${bars(group("category"))}</div><div class="panel"><h2>Студенты и сотрудники</h2>${bars(group("user_type", { student: "Студенты", staff: "Сотрудники" }))}</div><div class="panel"><h2>Запросы к сервису</h2>${bars(["web", "telegram"].map((source) => [source === "web" ? "Веб-панель" : "Telegram", requests.filter((row) => row.source === source).reduce((sum, row) => sum + row.requests, 0)]))}</div></div>`;
+  content.innerHTML = `${statistics()}<div class="panel"><div class="panel-header"><h2>Экспорт данных</h2><button class="button primary" data-export>Скачать CSV</button></div></div><div class="split"><div class="panel"><h2>Статусы заявок</h2>${bars(group("status", statuses))}</div><div class="panel"><h2>Категории оборудования</h2>${bars(group("category"))}</div><div class="panel"><h2>Студенты и сотрудники</h2>${bars(group("user_type", { student: "Студенты", staff: "Сотрудники" }))}</div><div class="panel"><h2>Запросы к сервису</h2>${bars(["web", "telegram"].map((source) => [source === "web" ? "Веб-панель" : "Telegram", requests.filter((row) => row.source === source).reduce((sum, row) => sum + row.requests, 0)]))}</div></div>`;
 }
 
 async function render() {
   $("#page-title").textContent = titles[state.page];
-  $("#breadcrumb-page").textContent = navigation[state.page];
   document
     .querySelectorAll(".nav")
     .forEach((button) =>

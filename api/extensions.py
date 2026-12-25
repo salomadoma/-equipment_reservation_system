@@ -32,11 +32,19 @@ COMMANDS = [
     ('recommend', 'Подбор по профилю и истории'), ('favorite', 'Добавить технику в избранное'),
     ('favorites', 'Моё избранное'), ('subscribe', 'Включить уведомления'),
     ('unsubscribe', 'Отключить уведомления'),
+    ('id', 'Мой Telegram ID'), ('admin', 'Вход администратора'),
+    ('requests', 'Заявки на рассмотрении'), ('approve', 'Одобрить заявку'),
+    ('reject', 'Отклонить заявку'), ('logout', 'Выйти из режима администратора'),
 ]
 
 
 def timestamp():
     return datetime.now(timezone.utc).isoformat(timespec='microseconds')
+
+
+def telegram_admin_allowed(chat_id):
+    allowed = {value.strip() for value in os.getenv('TELEGRAM_ADMIN_IDS', '').split(',') if value.strip()}
+    return str(chat_id) in allowed
 
 
 def initialize(cx):
@@ -46,6 +54,7 @@ def initialize(cx):
             'user_type': "TEXT NOT NULL DEFAULT 'student'",
             'preferred_category': "TEXT NOT NULL DEFAULT ''",
             'telegram_chat_id': 'INTEGER', 'subscribed': 'INTEGER NOT NULL DEFAULT 1',
+            'admin_until': 'TEXT',
         },
         'equipment': {'inventory_code': "TEXT NOT NULL DEFAULT ''"},
     }
@@ -71,11 +80,13 @@ def initialize(cx):
             booking_id INTEGER REFERENCES bookings(id), PRIMARY KEY(user_id,key));
     ''')
     cx.executemany('INSERT OR IGNORE INTO users(id,role,display_name,user_type) VALUES (?,?,?,?)', [
-        ('staff-1', 'student', 'Сотрудник ЦАТ', 'staff'),
+        ('staff-1', 'student', 'Сотрудник ЦАВТ', 'staff'),
     ])
-    cx.execute("UPDATE users SET display_name='Студент · демо' WHERE id='student-1'")
-    cx.execute("UPDATE users SET display_name='Студент 2 · демо' WHERE id='student-2'")
-    cx.execute("UPDATE users SET display_name='Администратор · демо' WHERE id='admin-1'")
+    cx.execute("UPDATE users SET display_name='Студент' WHERE id='student-1'")
+    cx.execute("UPDATE users SET display_name='Студент 2' WHERE id='student-2'")
+    cx.execute("UPDATE users SET display_name='Администратор' WHERE id='admin-1'")
+    cx.execute("UPDATE users SET display_name='Сотрудник ЦАВТ' WHERE id='staff-1'")
+    cx.execute("UPDATE equipment SET description='' WHERE description LIKE 'Единица из каталога %'")
     # Каталог добавляется один раз. Изменённое через систему состояние сохраняется.
     if cx.execute('SELECT COUNT(*) FROM equipment').fetchone()[0] == 0:
         items = json.loads((ROOT / 'data/equipment.json').read_text(encoding='utf-8'))
@@ -106,6 +117,10 @@ class TelegramUser(BaseModel):
     display_name: str = Field(min_length=1, max_length=80)
 
 
+class TelegramAdminSession(BaseModel):
+    chat_id: int = Field(gt=0)
+
+
 class Acknowledge(BaseModel):
     delivered: bool
     retry_after: int = Field(default=30, ge=1, le=86400)
@@ -126,7 +141,7 @@ def install_extensions(app, db, actor, get_booking, list_equipment, overdue_chec
         if protected and ((identity.startswith('tg-') and not bot_access) or
                           (access_key and not bot_access and not hmac.compare_digest(
                               access_key, request.headers.get('X-Access-Key', '')))):
-            return JSONResponse(status_code=401, content={'detail': 'Введите пароль учебного стенда'})
+            return JSONResponse(status_code=401, content={'detail': 'Требуется авторизация'})
         result = await call_next(request)
         if protected:
             with db(write=True) as cx:
@@ -144,7 +159,7 @@ def install_extensions(app, db, actor, get_booking, list_equipment, overdue_chec
     def health():
         with db() as cx:
             cx.execute('SELECT 1').fetchone()
-        return {'status': 'ok', 'demo': True, 'version': app.version}
+        return {'status': 'ok', 'version': app.version}
 
     @app.get('/commands', tags=['Service'])
     def commands():
@@ -279,6 +294,26 @@ def install_extensions(app, db, actor, get_booking, list_equipment, overdue_chec
                 ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name,telegram_chat_id=excluded.telegram_chat_id''',
                 (identity, body.display_name, body.chat_id))
         return {'actor_id': identity}
+
+    @app.post('/telegram/admin/login', tags=['Telegram'])
+    def telegram_admin_login(body: TelegramAdminSession, x_bot_key: str = Header(default='')):
+        require_bot(x_bot_key)
+        if not telegram_admin_allowed(body.chat_id):
+            raise HTTPException(403, 'Доступ администратора не выдан')
+        expires = (datetime.now(timezone.utc) + timedelta(hours=8)).isoformat(timespec='microseconds')
+        identity = f'tg-{body.chat_id}'
+        with db(write=True) as cx:
+            if not cx.execute('SELECT 1 FROM users WHERE id=?', (identity,)).fetchone():
+                raise HTTPException(401, 'Сначала отправьте /start')
+            cx.execute("UPDATE users SET role='admin',admin_until=? WHERE id=?", (expires, identity))
+        return {'role': 'admin', 'expires_at': expires}
+
+    @app.post('/telegram/admin/logout', tags=['Telegram'])
+    def telegram_admin_logout(body: TelegramAdminSession, x_bot_key: str = Header(default='')):
+        require_bot(x_bot_key)
+        with db(write=True) as cx:
+            cx.execute("UPDATE users SET role='student',admin_until=NULL WHERE id=?", (f'tg-{body.chat_id}',))
+        return {'role': 'student'}
 
     @app.post('/telegram/notifications/claim', tags=['Telegram'])
     def claim_notification(x_bot_key: str = Header(default='')):

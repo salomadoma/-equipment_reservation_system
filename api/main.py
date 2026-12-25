@@ -1,4 +1,4 @@
-"""Учебный API ЦАТ. X-Actor-Id задаёт демонстрационную роль."""
+"""API бронирования оборудования ЦАВТ."""
 from __future__ import annotations
 
 import os
@@ -121,15 +121,9 @@ def create_app(db_path: str | None = None) -> FastAPI:
     dbfile = db_path or os.getenv('MEDIALAB_DB', 'data/runtime/equipment.db')
     Path(dbfile).parent.mkdir(parents=True, exist_ok=True)
     app = FastAPI(
-        title='ЦАТ · Бронирование оборудования', version='2.0.0',
+        title='ЦАВТ · Бронирование оборудования', version='2.0.0',
         dependencies=[Depends(APIKeyHeader(name='X-Access-Key', auto_error=False))],
-        description=(
-            'Учебный прототип системы бронирования техники. Тестовые акторы: '
-            '`student-1`, `student-2`, `admin-1` через заголовок `X-Actor-Id`. '
-            '**Важно:** заголовок не является безопасной аутентификацией. '
-            'Telegram-бот и веб-панель используют эти же операции. '
-            'Проверка принадлежности к НИУ ВШЭ заменена демонстрационным профилем.'
-        ),
+        description='Каталог, бронирование, согласование, выдача и возврат оборудования ЦАВТ.',
         openapi_tags=[
             {'name': 'Equipment', 'description': 'Каталог и доступность на период'},
             {'name': 'Bookings', 'description': 'Заявки студентов'},
@@ -202,7 +196,12 @@ def create_app(db_path: str | None = None) -> FastAPI:
     def actor(cx, actor_id: str, role: str | None = None):
         r = cx.execute('SELECT * FROM users WHERE id=?', (actor_id,)).fetchone()
         if r is None:
-            raise HTTPException(401, 'Неизвестный демо-пользователь')
+            raise HTTPException(401, 'Пользователь не найден')
+        if actor_id.startswith('tg-') and r['role'] == 'admin':
+            from api.extensions import telegram_admin_allowed
+            if (not telegram_admin_allowed(r['telegram_chat_id']) or not r['admin_until']
+                    or datetime.fromisoformat(r['admin_until']) <= now()):
+                raise HTTPException(401, 'Сессия администратора истекла. Выполните /admin или /logout')
         if role is not None and r['role'] != role:
             raise HTTPException(403, 'Недостаточно прав')
         return r
@@ -467,7 +466,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
     for route in app.routes:
         if isinstance(route, APIRoute):
             route.responses.update({
-                401: {'description': 'Неизвестный пользователь (демо-идентификация)'},
+                401: {'description': 'Требуется авторизация'},
                 403: {'description': 'Недостаточно прав или бизнес-ограничение'},
                 404: {'description': 'Ресурс не найден или недоступен текущему пользователю'},
                 409: {'description': 'Конфликт состояния или интервалов бронирования'},
