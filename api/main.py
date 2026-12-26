@@ -3,10 +3,7 @@ from __future__ import annotations
 
 import os
 import hashlib
-import sqlite3
-from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
-from pathlib import Path
 from typing import Literal
 from dotenv import load_dotenv
 
@@ -117,9 +114,10 @@ class JobOut(BaseModel):
     newly_overdue: int
 
 
-def create_app(db_path: str | None = None) -> FastAPI:
+def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
     dbfile = db_path or os.getenv('MEDIALAB_DB', 'data/runtime/equipment.db')
-    Path(dbfile).parent.mkdir(parents=True, exist_ok=True)
+    from api.storage import database_from_settings
+    db = database if database is not None else database_from_settings(dbfile)
     app = FastAPI(
         title='ЦАВТ · Бронирование оборудования', version='2.0.0',
         dependencies=[Depends(APIKeyHeader(name='X-Access-Key', auto_error=False))],
@@ -131,21 +129,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
         ],
     )
 
-    @contextmanager
-    def db(write: bool = False):
-        connection = sqlite3.connect(dbfile, timeout=15)
-        connection.row_factory = sqlite3.Row
-        connection.execute('PRAGMA foreign_keys=ON')
-        try:
-            if write:
-                connection.execute('BEGIN IMMEDIATE')
-            yield connection
-            connection.commit()
-        except Exception:
-            connection.rollback()
-            raise
-        finally:
-            connection.close()
+    app.state.database = db
 
     with db(write=True) as cx:
         cx.executescript('''
@@ -474,4 +458,4 @@ def create_app(db_path: str | None = None) -> FastAPI:
     return app
 
 
-app = create_app()
+app = None if os.getenv('CLOUD_FUNCTIONS_MODE') == 'true' else create_app()

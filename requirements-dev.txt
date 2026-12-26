@@ -1,4 +1,4 @@
--r requirements.txt
+-r requirements-cloud.txt
 pytest==8.4.2
 PyYAML==6.0.3
 openpyxl==3.1.5

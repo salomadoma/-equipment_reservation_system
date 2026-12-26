@@ -78,6 +78,10 @@ def initialize(cx):
         CREATE TABLE IF NOT EXISTS booking_keys (
             user_id TEXT REFERENCES users(id), key TEXT, digest TEXT NOT NULL,
             booking_id INTEGER REFERENCES bookings(id), PRIMARY KEY(user_id,key));
+        CREATE TABLE IF NOT EXISTS telegram_outbox (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, method TEXT NOT NULL, payload TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0,
+            next_attempt_at TEXT NOT NULL, created_at TEXT NOT NULL);
     ''')
     cx.executemany('INSERT OR IGNORE INTO users(id,role,display_name,user_type) VALUES (?,?,?,?)', [
         ('staff-1', 'student', 'Сотрудник ЦАВТ', 'staff'),
@@ -143,7 +147,9 @@ def install_extensions(app, db, actor, get_booking, list_equipment, overdue_chec
                               access_key, request.headers.get('X-Access-Key', '')))):
             return JSONResponse(status_code=401, content={'detail': 'Требуется авторизация'})
         result = await call_next(request)
-        if protected:
+        background_job = (bot_access and request.headers.get('X-Background-Job') == '1'
+                          and path == '/admin/jobs/overdue-check')
+        if protected and not background_job:
             with db(write=True) as cx:
                 cx.execute('''INSERT INTO usage_events(at,actor_id,source,method,path,status)
                     VALUES (?,?,?,?,?,?)''', (timestamp(), identity, 'telegram' if bot_access else 'web',

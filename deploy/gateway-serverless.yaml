@@ -1,0 +1,27 @@
+openapi: 3.0.0
+info:
+  title: ЦАВТ — бронирование оборудования
+  version: 2.1.0
+paths:
+  /:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: __FUNCTION_ID__
+        service_account_id: __INVOKER_SERVICE_ACCOUNT_ID__
+        tag: "$latest"
+        payload_format_version: "1.0"
+  /{path+}:
+    x-yc-apigateway-any-method:
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: __FUNCTION_ID__
+        service_account_id: __INVOKER_SERVICE_ACCOUNT_ID__
+        tag: "$latest"
+        payload_format_version: "1.0"

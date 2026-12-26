@@ -1,4 +1,4 @@
-"""Telegram-клиент. Один процесс long polling, бизнес-правила находятся в API."""
+"""Команды Telegram-клиента, бизнес-правила находятся в API."""
 import asyncio
 import logging
 import os
@@ -338,19 +338,24 @@ class Bot:
             self.dialogs.pop(chat, None)
             await self.send(chat, f"Заявка #{booking['id']} создана. Администратор увидит её в панели. /my — статус заявки.")
 
+    async def notify_once(self):
+        notification = await self.api('POST', '/telegram/notifications/claim')
+        if not notification:
+            return False
+        ack = {'delivered': True}
+        try:
+            await self.send(notification['telegram_chat_id'], notification['text'])
+        except TelegramError as error:
+            ack = {'delivered': False, 'permanent': error.code in (400,403), 'retry_after': error.retry_after}
+        except httpx.HTTPError:
+            ack = {'delivered': False, 'retry_after': 60}
+        await self.api('POST', f"/telegram/notifications/{notification['id']}/ack", body=ack)
+        return True
+
     async def notify(self):
         while True:
             try:
-                notification = await self.api('POST', '/telegram/notifications/claim')
-                if notification:
-                    ack = {'delivered': True}
-                    try:
-                        await self.send(notification['telegram_chat_id'], notification['text'])
-                    except TelegramError as error:
-                        ack = {'delivered': False, 'permanent': error.code in (400,403), 'retry_after': error.retry_after}
-                    except httpx.HTTPError:
-                        ack = {'delivered': False, 'retry_after': 60}
-                    await self.api('POST', f"/telegram/notifications/{notification['id']}/ack", body=ack)
+                await self.notify_once()
             except (httpx.HTTPError, ValueError):
                 logging.warning('Доставка уведомлений временно недоступна, повтор через 3 секунды')
             await asyncio.sleep(3)
