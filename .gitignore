@@ -9,3 +9,4 @@ __pycache__/
 data/runtime/
 test_results.txt
 *.log
+.secrets/

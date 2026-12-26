@@ -1,0 +1,29 @@
+services:
+  api:
+    environment:
+      DEMO_ACCESS_KEY: ${DEMO_ACCESS_KEY:?Set DEMO_ACCESS_KEY in .env}
+      BOT_API_KEY: ${BOT_API_KEY:?Set BOT_API_KEY in .env}
+  gateway:
+    image: caddy:2-alpine
+    init: true
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Set PUBLIC_HOST in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+volumes:
+  caddy-data:
+  caddy-config:
