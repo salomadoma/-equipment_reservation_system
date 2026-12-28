@@ -99,11 +99,13 @@ def initialize(cx):
 
 
 def queue_notification(cx, booking_id, action, note):
-    row = cx.execute('''SELECT b.student_id,u.subscribed,e.inventory_code FROM bookings b
-        JOIN users u ON u.id=b.student_id JOIN equipment e ON e.id=b.equipment_id WHERE b.id=?''',
+    row = cx.execute('''SELECT b.student_id,u.subscribed FROM bookings b
+        JOIN users u ON u.id=b.student_id WHERE b.id=?''',
         (booking_id,)).fetchone()
     if row and row['subscribed']:
-        text = f"Заявка #{booking_id} · {row['inventory_code']}\n{LABELS.get(action, action).capitalize()}"
+        codes = [item[0] for item in cx.execute('''SELECT e.inventory_code FROM booking_equipment i
+            JOIN equipment e ON e.id=i.equipment_id WHERE i.booking_id=? ORDER BY i.position''', (booking_id,))]
+        text = f"Заявка #{booking_id} · {', '.join(codes)}\n{LABELS.get(action, action).capitalize()}"
         if note:
             text += f'\n{note}'
         cx.execute('''INSERT INTO notifications(user_id,booking_id,text,next_attempt_at,created_at)
@@ -231,8 +233,9 @@ def install_extensions(app, db, actor, get_booking, list_equipment, overdue_chec
         with db() as cx:
             user = actor(cx, x_actor_id)
             favorite_ids = {r[0] for r in cx.execute('SELECT equipment_id FROM favorites WHERE user_id=?', (x_actor_id,))}
-            counts = {r['equipment_id']: r['count'] for r in cx.execute('''SELECT equipment_id,COUNT(*) AS count
-                FROM bookings WHERE student_id=? GROUP BY equipment_id''', (x_actor_id,))}
+            counts = {r['equipment_id']: r['count'] for r in cx.execute('''SELECT i.equipment_id,COUNT(*) AS count
+                FROM bookings b JOIN booking_equipment i ON i.booking_id=b.id
+                WHERE b.student_id=? GROUP BY i.equipment_id''', (x_actor_id,))}
         items = list_equipment(x_actor_id=x_actor_id, start_at=None, end_at=None)
         for item in items:
             category_match = bool(user['preferred_category']) and item['category'] == user['preferred_category']
@@ -249,7 +252,7 @@ def install_extensions(app, db, actor, get_booking, list_equipment, overdue_chec
                 WHERE user_id=? ORDER BY id DESC LIMIT 50''', (x_actor_id,))]
 
     def analytics_rows(cx):
-        return [dict(row) for row in cx.execute('''SELECT b.id AS booking_id,e.inventory_code,e.name AS equipment,
+        rows = [dict(row) for row in cx.execute('''SELECT b.id AS booking_id,e.id AS equipment_id,e.inventory_code,e.name AS equipment,
             e.category,u.user_type,b.status,b.created_at,b.start_at,b.end_at,b.issued_at,b.returned_at,
             (SELECT MIN(at) FROM booking_events v WHERE v.booking_id=b.id AND action IN ('approve','reject','needs_info'))
                 AS decision_at,
@@ -259,8 +262,20 @@ def install_extensions(app, db, actor, get_booking, list_equipment, overdue_chec
                 THEN 1 ELSE 0 END AS currently_overdue,
             CASE WHEN EXISTS(SELECT 1 FROM booking_events v WHERE v.booking_id=b.id AND v.action='overdue')
                 THEN 1 ELSE 0 END AS had_overdue
-            FROM bookings b JOIN equipment e ON e.id=b.equipment_id JOIN users u ON u.id=b.student_id
-            ORDER BY b.id''')]
+            FROM bookings b JOIN booking_equipment i ON i.booking_id=b.id
+            JOIN equipment e ON e.id=i.equipment_id JOIN users u ON u.id=b.student_id
+            ORDER BY b.id,i.position''')]
+        from collections import Counter
+        sizes = Counter(row['booking_id'] for row in rows)
+        for row in rows:
+            row['equipment_count'] = sizes[row['booking_id']]
+            row['booking_weight'] = 1 / row['equipment_count']
+            minutes = (round((datetime.fromisoformat(row['decision_at']) -
+                              datetime.fromisoformat(row['created_at'])).total_seconds()/60, 2)
+                       if row['decision_at'] else None)
+            row['decision_weight'] = row['booking_weight'] if minutes is not None else 0
+            row['decision_weighted_minutes'] = minutes * row['booking_weight'] if minutes is not None else None
+        return rows
 
     @app.get('/admin/analytics', tags=['Analytics'])
     def analytics(x_actor_id: str = Header(...)):
@@ -276,9 +291,9 @@ def install_extensions(app, db, actor, get_booking, list_equipment, overdue_chec
         with db() as cx:
             actor(cx, x_actor_id, 'admin')
             rows = analytics_rows(cx)
-        fields = ['booking_id','inventory_code','equipment','category','user_type','status','created_date',
+        fields = ['booking_id','equipment_id','equipment_count','booking_weight','inventory_code','equipment','category','user_type','status','created_date',
                   'created_at','start_at','end_at','decision_at','decision_minutes','planned_hours',
-                  'clarification_count','currently_overdue','had_overdue']
+                  'decision_weight','decision_weighted_minutes','clarification_count','currently_overdue','had_overdue']
         output = io.StringIO(newline='')
         writer = csv.DictWriter(output, fieldnames=fields, extrasaction='ignore')
         writer.writeheader()

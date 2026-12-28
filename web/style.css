@@ -300,6 +300,43 @@ tr:last-child td {
   font-size: 10px;
   color: var(--muted);
 }
+.booking-purpose {
+  min-width: 160px;
+  max-width: 260px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.booking-item {
+  margin-bottom: 10px;
+}
+.equipment-picker {
+  border: 0;
+  padding: 0;
+  margin: 18px 0;
+  min-width: 0;
+}
+.equipment-picker legend {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.equipment-picker-list {
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 8px;
+  border: 1px solid #e1e6e5;
+  border-radius: 8px;
+  padding: 8px;
+}
+.equipment-choice {
+  padding: 8px;
+  margin: 0;
+  border-radius: 5px;
+}
+.equipment-choice:has(input:checked) {
+  background: #eaf4ec;
+}
 .status {
   display: inline-flex;
   padding: 5px 8px;

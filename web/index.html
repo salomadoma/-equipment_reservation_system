@@ -89,13 +89,13 @@
         <p class="muted">
           Период указывается по времени Санкт-Петербурга, UTC+3.
         </p>
-        <label
-          >Оборудование<select
-            name="equipment_id"
-            id="booking-equipment"
-            required
-          ></select
-        ></label>
+        <fieldset class="equipment-picker">
+          <legend>Оборудование</legend>
+          <label class="sr-only" for="booking-search">Поиск оборудования</label>
+          <input id="booking-search" type="search" placeholder="Название или инвентарный код" />
+          <div id="booking-equipment" class="equipment-picker-list"></div>
+          <p id="booking-selection" class="muted" aria-live="polite"></p>
+        </fieldset>
         <div class="two-columns">
           <label
             >Начало<input
@@ -143,7 +143,12 @@
             <option value="good">Исправно</option>
             <option value="damaged">Требует обслуживания</option>
           </select></label
-        ><label id="action-comment-label"
+        >
+        <fieldset id="return-damage" class="equipment-picker" hidden>
+          <legend>Повреждённые единицы</legend>
+          <div id="return-damage-items"></div>
+        </fieldset>
+        <label id="action-comment-label"
           >Комментарий<textarea
             id="action-comment"
             rows="3"

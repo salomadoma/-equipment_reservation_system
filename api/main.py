@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import os
 import hashlib
+import json
 from datetime import datetime, timezone, timedelta
-from typing import Literal
+from typing import Annotated, Literal
 from dotenv import load_dotenv
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
@@ -15,6 +16,13 @@ load_dotenv()
 
 ACTIVE = ('pending', 'needs_info', 'approved', 'issued', 'overdue')
 MAX_ACTIVE = 3
+EquipmentId = Annotated[int, Field(ge=1)]
+
+
+def unique_equipment_ids(ids):
+    if len(ids) != len(set(ids)):
+        raise ValueError('Одна единица оборудования не может повторяться в заявке')
+    return ids
 
 
 def now():
@@ -32,10 +40,11 @@ def require_aware(value: datetime):
 
 
 class BookingCreate(BaseModel):
-    equipment_id: int = Field(ge=1)
+    equipment_id: EquipmentId | None = None
     start_at: datetime
     end_at: datetime
     purpose: str = Field(min_length=5, max_length=300)
+    equipment_ids: list[EquipmentId] | None = Field(default=None, min_length=1, max_length=70)
 
     @field_validator('purpose')
     @classmethod
@@ -43,6 +52,18 @@ class BookingCreate(BaseModel):
         if len(value.strip()) < 5:
             raise ValueError('Опишите цель использования, минимум 5 символов')
         return value.strip()
+
+    @model_validator(mode='after')
+    def select_equipment(self):
+        if self.equipment_ids is None:
+            if self.equipment_id is None:
+                raise ValueError('Выберите оборудование для заявки')
+            self.equipment_ids = [self.equipment_id]
+        unique_equipment_ids(self.equipment_ids)
+        if self.equipment_id is not None and self.equipment_id != self.equipment_ids[0]:
+            raise ValueError('equipment_id должен совпадать с первой единицей equipment_ids')
+        self.equipment_id = self.equipment_ids[0]
+        return self
 
     @model_validator(mode='after')
     def validate_period(self):
@@ -57,9 +78,12 @@ class BookingUpdate(BaseModel):
     start_at: datetime
     end_at: datetime
     purpose: str = Field(min_length=5, max_length=300)
+    equipment_ids: list[EquipmentId] | None = Field(default=None, min_length=1, max_length=70)
 
     @model_validator(mode='after')
     def valid(self):
+        if self.equipment_ids is not None:
+            unique_equipment_ids(self.equipment_ids)
         self.purpose = BookingCreate.meaningful_purpose(self.purpose)
         return BookingCreate.validate_period(self)
 
@@ -72,6 +96,17 @@ class DecisionRequest(BaseModel):
 class ReturnRequest(BaseModel):
     condition: Literal['good', 'damaged']
     comment: str | None = Field(default=None, max_length=500)
+    damaged_equipment_ids: list[EquipmentId] | None = Field(default=None, max_length=70)
+
+    @model_validator(mode='after')
+    def valid_damage(self):
+        if self.damaged_equipment_ids is not None:
+            unique_equipment_ids(self.damaged_equipment_ids)
+            if self.condition == 'good' and self.damaged_equipment_ids:
+                raise ValueError('При исправном возврате повреждённые единицы не указываются')
+            if self.condition == 'damaged' and not self.damaged_equipment_ids:
+                raise ValueError('Выберите повреждённое оборудование')
+        return self
 
 
 class EquipmentOut(BaseModel):
@@ -89,6 +124,8 @@ class BookingOut(BaseModel):
     id: int
     student_id: str
     equipment_id: int
+    equipment_ids: list[int]
+    damaged_equipment_ids: list[int]
     start_at: str
     end_at: str
     purpose: str
@@ -116,10 +153,11 @@ class JobOut(BaseModel):
 
 def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
     dbfile = db_path or os.getenv('MEDIALAB_DB', 'data/runtime/equipment.db')
-    from api.storage import database_from_settings
-    db = database if database is not None else database_from_settings(dbfile)
+    from api.storage import SQLiteDatabase, database_from_settings
+    from api.booking_items import booking_dict, ensure_booking_items, item_ids, replace_items
+    db = database if database is not None else (SQLiteDatabase(db_path) if db_path else database_from_settings(dbfile))
     app = FastAPI(
-        title='ЦАВТ · Бронирование оборудования', version='2.0.0',
+        title='ЦАВТ · Бронирование оборудования', version='2.2.0',
         dependencies=[Depends(APIKeyHeader(name='X-Access-Key', auto_error=False))],
         description='Каталог, бронирование, согласование, выдача и возврат оборудования ЦАВТ.',
         openapi_tags=[
@@ -176,6 +214,7 @@ def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
             ('student-1','student'), ('student-2','student'), ('admin-1','admin')])
         from api.extensions import initialize
         initialize(cx)
+        ensure_booking_items(cx)
 
     def actor(cx, actor_id: str, role: str | None = None):
         r = cx.execute('SELECT * FROM users WHERE id=?', (actor_id,)).fetchone()
@@ -204,17 +243,18 @@ def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
         if r is None:
             raise HTTPException(404, 'Оборудование не найдено')
         if r['condition'] != 'ready':
-            raise HTTPException(409, 'Оборудование недоступно: требуется обслуживание')
+            raise HTTPException(409, f"{r['inventory_code']}: оборудование на обслуживании")
         return r
 
     def has_overlap(cx, equipment_id: int, start_at: str, end_at: str, excluding: int = -1):
         placeholders = ','.join('?' for _ in ACTIVE)
-        r = cx.execute(f'''SELECT id FROM bookings
-            WHERE equipment_id=? AND id!=? AND status IN ({placeholders})
-            AND start_at<? AND end_at>? LIMIT 1''',
+        r = cx.execute(f'''SELECT b.id FROM bookings b JOIN booking_equipment i ON i.booking_id=b.id
+            WHERE i.equipment_id=? AND b.id!=? AND b.status IN ({placeholders})
+            AND b.start_at<? AND b.end_at>? LIMIT 1''',
             (equipment_id, excluding, *ACTIVE, end_at, start_at)).fetchone()
-        physical = cx.execute('''SELECT 1 FROM bookings WHERE equipment_id=? AND id!=?
-            AND status IN ('issued','overdue') AND returned_at IS NULL AND end_at<=? LIMIT 1''',
+        physical = cx.execute('''SELECT 1 FROM bookings b JOIN booking_equipment i ON i.booking_id=b.id
+            WHERE i.equipment_id=? AND b.id!=? AND b.status IN ('issued','overdue')
+            AND b.returned_at IS NULL AND b.end_at<=? LIMIT 1''',
             (equipment_id, excluding, iso(now()))).fetchone()
         return r is not None or physical is not None
 
@@ -236,8 +276,11 @@ def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
         from api.extensions import queue_notification
         queue_notification(cx, booking_id, action, note)
 
-    def as_booking(row):
-        return dict(row)
+    def check_items(cx, ids, start_at=None, end_at=None, excluding=-1):
+        for equipment_id in ids:
+            item = equipment_exists(cx, equipment_id)
+            if start_at is not None and has_overlap(cx, equipment_id, start_at, end_at, excluding):
+                raise HTTPException(409, f"{item['inventory_code']}: техника уже забронирована на выбранный период")
 
     @app.get('/equipment', tags=['Equipment'], response_model=list[EquipmentOut],
              summary='Получить каталог техники')
@@ -255,9 +298,9 @@ def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
             rows = cx.execute('SELECT * FROM equipment ORDER BY id').fetchall()
             result = []
             for r in rows:
-                active = cx.execute("""SELECT 1 FROM bookings WHERE equipment_id=?
-                    AND status IN ('pending','needs_info','approved','issued','overdue')
-                    AND ((start_at<=? AND end_at>?) OR (status IN ('issued','overdue') AND returned_at IS NULL)) LIMIT 1""",
+                active = cx.execute("""SELECT 1 FROM bookings b JOIN booking_equipment i ON i.booking_id=b.id
+                    WHERE i.equipment_id=? AND b.status IN ('pending','needs_info','approved','issued','overdue')
+                    AND ((b.start_at<=? AND b.end_at>?) OR (b.status IN ('issued','overdue') AND b.returned_at IS NULL)) LIMIT 1""",
                     (r['id'], iso(now()), iso(now()))).fetchone()
                 free = None
                 if start_at is not None:
@@ -274,9 +317,9 @@ def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
             r = cx.execute('SELECT * FROM equipment WHERE id=?', (equipment_id,)).fetchone()
             if not r:
                 raise HTTPException(404, 'Оборудование не найдено')
-            occupied = cx.execute('''SELECT 1 FROM bookings WHERE equipment_id=?
-                AND status IN ('pending','needs_info','approved','issued','overdue')
-                AND ((start_at<=? AND end_at>?) OR (status IN ('issued','overdue') AND returned_at IS NULL)) LIMIT 1''',
+            occupied = cx.execute('''SELECT 1 FROM bookings b JOIN booking_equipment i ON i.booking_id=b.id
+                WHERE i.equipment_id=? AND b.status IN ('pending','needs_info','approved','issued','overdue')
+                AND ((b.start_at<=? AND b.end_at>?) OR (b.status IN ('issued','overdue') AND b.returned_at IS NULL)) LIMIT 1''',
                 (equipment_id, iso(now()), iso(now()))).fetchone()
             return {**dict(r), 'available_now': r['condition']=='ready' and occupied is None}
 
@@ -287,28 +330,32 @@ def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
                        idempotency_key: str | None = Header(default=None, max_length=128)):
         with db(write=True) as cx:
             actor(cx, x_actor_id, 'student')
-            digest = hashlib.sha256(body.model_dump_json().encode()).hexdigest()
+            digest = hashlib.sha256(json.dumps({
+                'equipment_ids': sorted(body.equipment_ids), 'start_at': iso(body.start_at),
+                'end_at': iso(body.end_at), 'purpose': body.purpose,
+            }, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
+            legacy = body.model_dump_json(exclude={'equipment_ids'})
+            legacy_digest = hashlib.sha256(legacy.encode()).hexdigest() if len(body.equipment_ids) == 1 else None
             if idempotency_key:
                 previous = cx.execute('SELECT * FROM booking_keys WHERE user_id=? AND key=?',
                                       (x_actor_id,idempotency_key)).fetchone()
                 if previous:
-                    if previous['digest'] != digest:
+                    if previous['digest'] not in (digest, legacy_digest):
                         raise HTTPException(409, 'Этот ключ запроса уже использован с другими данными')
-                    return as_booking(get_booking(cx, previous['booking_id'], x_actor_id))
+                    return booking_dict(cx, get_booking(cx, previous['booking_id'], x_actor_id))
             if body.start_at < now():
                 raise HTTPException(422, 'Нельзя забронировать прошедший период')
-            equipment_exists(cx, body.equipment_id)
             check_student_limits(cx, x_actor_id)
-            if has_overlap(cx, body.equipment_id, iso(body.start_at), iso(body.end_at)):
-                raise HTTPException(409, 'Техника уже забронирована на выбранный период')
+            check_items(cx, body.equipment_ids, iso(body.start_at), iso(body.end_at))
             cur = cx.execute('''INSERT INTO bookings
                 (student_id,equipment_id,start_at,end_at,purpose,status,created_at)
                 VALUES (?,?,?,?,?,?,?)''', (x_actor_id, body.equipment_id, iso(body.start_at),
                 iso(body.end_at), body.purpose, 'pending', iso(now())))
+            replace_items(cx, cur.lastrowid, body.equipment_ids)
             event(cx, cur.lastrowid, x_actor_id, 'created')
             if idempotency_key:
                 cx.execute('INSERT INTO booking_keys VALUES (?,?,?,?)', (x_actor_id,idempotency_key,digest,cur.lastrowid))
-            return as_booking(cx.execute('SELECT * FROM bookings WHERE id=?', (cur.lastrowid,)).fetchone())
+            return booking_dict(cx, cx.execute('SELECT * FROM bookings WHERE id=?', (cur.lastrowid,)).fetchone())
 
     @app.get('/bookings', tags=['Bookings'], response_model=list[BookingOut],
              summary='Получить список заявок (свои или все для администратора)')
@@ -319,13 +366,13 @@ def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
                 rows = cx.execute('SELECT * FROM bookings ORDER BY id DESC').fetchall()
             else:
                 rows = cx.execute('SELECT * FROM bookings WHERE student_id=? ORDER BY id DESC', (x_actor_id,)).fetchall()
-            return [as_booking(r) for r in rows]
+            return [booking_dict(cx, r) for r in rows]
 
     @app.get('/bookings/{booking_id}', tags=['Bookings'], response_model=BookingOut,
              summary='Просмотреть заявку')
     def booking_detail(booking_id: int, x_actor_id: str = Header(..., alias='X-Actor-Id')):
         with db() as cx:
-            return as_booking(get_booking(cx, booking_id, x_actor_id))
+            return booking_dict(cx, get_booking(cx, booking_id, x_actor_id))
 
     @app.patch('/bookings/{booking_id}', tags=['Bookings'], response_model=BookingOut,
                summary='Исправить ожидающую уточнения заявку')
@@ -338,14 +385,21 @@ def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
                 raise HTTPException(409, 'Изменение возможно только до решения администратора')
             if body.start_at < now():
                 raise HTTPException(422, 'Нельзя забронировать прошедший период')
-            equipment_exists(cx, r['equipment_id'])
+            previous_items = item_ids(cx, booking_id)
+            selected = body.equipment_ids if body.equipment_ids is not None else previous_items
             check_student_limits(cx, x_actor_id, booking_id)
-            if has_overlap(cx, r['equipment_id'], iso(body.start_at), iso(body.end_at), booking_id):
-                raise HTTPException(409, 'Техника уже забронирована на выбранный период')
-            cx.execute('''UPDATE bookings SET start_at=?,end_at=?,purpose=?,status='pending',review_comment=NULL
-                WHERE id=?''', (iso(body.start_at), iso(body.end_at), body.purpose, booking_id))
-            event(cx, booking_id, x_actor_id, 'updated')
-            return as_booking(cx.execute('SELECT * FROM bookings WHERE id=?', (booking_id,)).fetchone())
+            check_items(cx, selected, iso(body.start_at), iso(body.end_at), booking_id)
+            cx.execute('''UPDATE bookings SET equipment_id=?,start_at=?,end_at=?,purpose=?,status='pending',review_comment=NULL
+                WHERE id=?''', (selected[0], iso(body.start_at), iso(body.end_at), body.purpose, booking_id))
+            replace_items(cx, booking_id, selected)
+            note = None
+            if selected != previous_items:
+                def codes(ids):
+                    return ', '.join(cx.execute('SELECT inventory_code FROM equipment WHERE id=?', (item_id,)).fetchone()[0]
+                                     for item_id in ids)
+                note = f'Состав: {codes(previous_items)} → {codes(selected)}'
+            event(cx, booking_id, x_actor_id, 'updated', note)
+            return booking_dict(cx, cx.execute('SELECT * FROM bookings WHERE id=?', (booking_id,)).fetchone())
 
     @app.post('/bookings/{booking_id}/cancel', tags=['Bookings'], response_model=BookingOut,
               summary='Отменить заявку до выдачи')
@@ -357,7 +411,7 @@ def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
                 raise HTTPException(409, 'Отмена возможна только до выдачи')
             cx.execute("UPDATE bookings SET status='cancelled' WHERE id=?", (booking_id,))
             event(cx, booking_id, x_actor_id, 'cancelled')
-            return as_booking(cx.execute('SELECT * FROM bookings WHERE id=?', (booking_id,)).fetchone())
+            return booking_dict(cx, cx.execute('SELECT * FROM bookings WHERE id=?', (booking_id,)).fetchone())
 
     @app.post('/bookings/{booking_id}/decision', tags=['Administration'], response_model=BookingOut,
               summary='Рассмотреть заявку')
@@ -373,16 +427,14 @@ def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
             if body.decision=='approve':
                 if r['status']!='pending':
                     raise HTTPException(409, 'Сначала дождитесь исправления заявки студентом')
-                equipment_exists(cx, r['equipment_id'])
                 if datetime.fromisoformat(r['end_at']) <= now():
                     raise HTTPException(409, 'Период заявки уже закончился')
-                if has_overlap(cx, r['equipment_id'], r['start_at'], r['end_at'], booking_id):
-                    raise HTTPException(409, 'Обнаружен конфликт бронирований')
+                check_items(cx, item_ids(cx, booking_id), r['start_at'], r['end_at'], booking_id)
             new_status = {'approve':'approved','reject':'rejected', 'needs_info':'needs_info'}[body.decision]
             cx.execute('UPDATE bookings SET status=?,review_comment=? WHERE id=?',
                        (new_status, body.comment, booking_id))
             event(cx, booking_id, x_actor_id, body.decision, body.comment)
-            return as_booking(cx.execute('SELECT * FROM bookings WHERE id=?', (booking_id,)).fetchone())
+            return booking_dict(cx, cx.execute('SELECT * FROM bookings WHERE id=?', (booking_id,)).fetchone())
 
     @app.post('/bookings/{booking_id}/issue', tags=['Administration'], response_model=BookingOut,
               summary='Зафиксировать выдачу техники')
@@ -394,16 +446,19 @@ def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
                 raise HTTPException(409, 'Выдать можно только подтвержденную заявку')
             if datetime.fromisoformat(r['start_at']) > now()+timedelta(minutes=15):
                 raise HTTPException(409, 'Выдача доступна за 15 минут до начала бронирования')
-            equipment_exists(cx, r['equipment_id'])
+            selected = item_ids(cx, booking_id)
+            check_items(cx, selected)
             if datetime.fromisoformat(r['end_at']) <= now():
                 raise HTTPException(409, 'Срок заявки истёк. Создайте новую заявку')
-            other_issue = cx.execute('''SELECT 1 FROM bookings WHERE equipment_id=? AND id!=?
-                AND status IN ('issued','overdue') AND returned_at IS NULL''', (r['equipment_id'], booking_id)).fetchone()
-            if other_issue:
-                raise HTTPException(409, 'Сначала зафиксируйте возврат предыдущей выдачи')
+            for equipment_id in selected:
+                other_issue = cx.execute('''SELECT 1 FROM bookings b JOIN booking_equipment i ON i.booking_id=b.id
+                    WHERE i.equipment_id=? AND b.id!=? AND b.status IN ('issued','overdue')
+                    AND b.returned_at IS NULL''', (equipment_id, booking_id)).fetchone()
+                if other_issue:
+                    raise HTTPException(409, 'Сначала зафиксируйте возврат предыдущей выдачи')
             cx.execute("UPDATE bookings SET status='issued',issued_at=? WHERE id=?", (iso(now()), booking_id))
             event(cx, booking_id, x_actor_id, 'issued')
-            return as_booking(cx.execute('SELECT * FROM bookings WHERE id=?', (booking_id,)).fetchone())
+            return booking_dict(cx, cx.execute('SELECT * FROM bookings WHERE id=?', (booking_id,)).fetchone())
 
     @app.post('/bookings/{booking_id}/return', tags=['Administration'], response_model=BookingOut,
               summary='Зафиксировать возврат и состояние техники')
@@ -414,13 +469,22 @@ def create_app(db_path: str | None = None, *, database=None) -> FastAPI:
             r = get_booking(cx, booking_id, x_actor_id)
             if r['status'] not in ('issued', 'overdue'):
                 raise HTTPException(409, 'Нельзя вернуть невыданную или уже возвращенную технику')
+            selected = item_ids(cx, booking_id)
+            damaged = (body.damaged_equipment_ids if body.damaged_equipment_ids is not None else selected) if body.condition == 'damaged' else []
+            if not set(damaged).issubset(selected):
+                raise HTTPException(422, 'Повреждённая единица должна входить в эту заявку')
             cx.execute("""UPDATE bookings SET status='returned',return_condition=?,returned_at=? WHERE id=?""",
                        (body.condition, iso(now()), booking_id))
-            if body.condition=='damaged':
-                cx.execute("UPDATE equipment SET condition='maintenance' WHERE id=?", (r['equipment_id'],))
+            for equipment_id in selected:
+                condition = 'damaged' if equipment_id in damaged else 'good'
+                cx.execute('UPDATE booking_equipment SET return_condition=? WHERE booking_id=? AND equipment_id=?',
+                           (condition, booking_id, equipment_id))
+            cx.executemany("UPDATE equipment SET condition='maintenance' WHERE id=?", [(equipment_id,) for equipment_id in damaged])
+            damaged_codes = [cx.execute('SELECT inventory_code FROM equipment WHERE id=?', (equipment_id,)).fetchone()[0]
+                             for equipment_id in damaged]
             event(cx, booking_id, x_actor_id, 'returned',
-                  f'{body.condition}; {body.comment or ""}'.strip())
-            return as_booking(cx.execute('SELECT * FROM bookings WHERE id=?', (booking_id,)).fetchone())
+                  '; '.join(part for part in (body.condition, ', '.join(damaged_codes), body.comment) if part))
+            return booking_dict(cx, cx.execute('SELECT * FROM bookings WHERE id=?', (booking_id,)).fetchone())
 
     @app.post('/admin/jobs/overdue-check', tags=['Administration'], response_model=JobOut,
               summary='Запустить проверку просрочек вручную (имитация планировщика)')

@@ -62,6 +62,7 @@ const dateText = (value) =>
     minute: "2-digit",
   }).format(new Date(value));
 const equipment = (id) => state.equipment.find((item) => item.id === id);
+const bookingIds = (booking) => booking.equipment_ids?.length ? booking.equipment_ids : [booking.equipment_id];
 const user = (id) => state.users.find((item) => item.id === id);
 const badge = (status) =>
   `<span class="status ${escape(status)}">${escape(statuses[status] || status)}</span>`;
@@ -151,9 +152,13 @@ async function load() {
 function bookingTable(bookings) {
   if (!bookings.length)
     return '<div class="empty">Заявок пока нет. Создайте заявку из каталога техники.</div>';
-  return `<div class="table-wrap"><table><thead><tr><th>ОБОРУДОВАНИЕ</th><th>ЗАЯВИТЕЛЬ</th><th>ПЕРИОД · UTC+3</th><th>СТАТУС</th><th>ДЕЙСТВИЯ</th></tr></thead><tbody>${bookings
+  return `<div class="table-wrap"><table><thead><tr><th>ОБОРУДОВАНИЕ</th><th>ЗАЯВИТЕЛЬ</th><th>ЦЕЛЬ</th><th>ПЕРИОД · UTC+3</th><th>СТАТУС</th><th>ДЕЙСТВИЯ</th></tr></thead><tbody>${bookings
     .map((booking) => {
-      const item = equipment(booking.equipment_id);
+      const equipmentLines = bookingIds(booking).map((id) => {
+        const item = equipment(id);
+        const damaged = booking.damaged_equipment_ids?.includes(id);
+        return `<div class="booking-item"><span class="equipment-title">${escape(item?.name || "Оборудование")}</span><span class="equipment-code">${escape(item?.inventory_code || id)}${damaged ? " · Повреждено при возврате" : ""}</span></div>`;
+      }).join("");
       const owner = user(booking.student_id);
       const staff =
         owner?.user_type === "staff" ||
@@ -192,7 +197,7 @@ function bookingTable(bookings) {
             `<button class="text-button" data-action="cancel" data-id="${booking.id}">Отменить</button>`,
           );
       }
-      return `<tr><td><span class="equipment-title">${escape(item?.name || "Оборудование")}</span><span class="equipment-code">${escape(item?.inventory_code)} · #${booking.id}</span></td><td>${escape(requesterName)}${showStaffLabel ? '<span class="role-label">Сотрудник</span>' : ""}</td><td>${dateText(booking.start_at)}<br><span class="muted">${dateText(booking.end_at)}</span></td><td>${badge(booking.status)}${booking.review_comment ? `<p class="form-note">${escape(booking.review_comment)}</p>` : ""}</td><td><div class="actions">${buttons.join("")}</div></td></tr>`;
+      return `<tr><td>${equipmentLines}<span class="equipment-code">Заявка #${booking.id}</span></td><td>${escape(requesterName)}${showStaffLabel ? '<span class="role-label">Сотрудник</span>' : ""}</td><td class="booking-purpose">${escape(booking.purpose || "—")}</td><td>${dateText(booking.start_at)}<br><span class="muted">${dateText(booking.end_at)}</span></td><td>${badge(booking.status)}${booking.review_comment ? `<p class="form-note">${escape(booking.review_comment)}</p>` : ""}</td><td><div class="actions">${buttons.join("")}</div></td></tr>`;
     })
     .join("")}</tbody></table></div>`;
 }
@@ -236,8 +241,10 @@ async function overview() {
   );
   const counts = {};
   for (const booking of state.bookings) {
-    const name = equipment(booking.equipment_id)?.category || "Другое";
-    counts[name] = (counts[name] || 0) + 1;
+    for (const id of bookingIds(booking)) {
+      const name = equipment(id)?.category || "Другое";
+      counts[name] = (counts[name] || 0) + 1;
+    }
   }
   const activity = isAdmin()
     ? await api("/admin/events")
@@ -341,7 +348,10 @@ async function analyticsPage() {
   const { bookings: rows, requests } = await api("/admin/analytics");
   function group(key, labels = {}) {
     const grouped = {};
+    const seen = new Set();
     for (const row of rows) {
+      if (key !== "category" && seen.has(row.booking_id)) continue;
+      seen.add(row.booking_id);
       const label = labels[row[key]] || row[key];
       grouped[label] = (grouped[label] || 0) + 1;
     }
@@ -381,19 +391,17 @@ function openBooking(id = null, editId = null) {
   $("#booking-title").textContent = editId
     ? `Изменить заявку #${editId}`
     : "Новая заявка";
+  const booking = state.bookings.find((item) => item.id === editId);
+  const selected = booking ? bookingIds(booking) : (id ? [id] : []);
+  $("#booking-search").value = "";
   $("#booking-equipment").innerHTML = state.equipment
-    .filter((item) => item.condition === "ready")
+    .filter((item) => item.condition === "ready" || selected.includes(item.id))
     .map(
       (item) =>
-        `<option value="${item.id}">${escape(item.inventory_code)} · ${escape(item.name)}</option>`,
+        `<label class="check-label equipment-choice" data-search="${escape((item.inventory_code + " " + item.name).toLowerCase())}"><input type="checkbox" name="equipment_ids" value="${item.id}" ${selected.includes(item.id) ? "checked" : ""}><span><b>${escape(item.inventory_code)}</b> · ${escape(item.name)}</span></label>`,
     )
     .join("");
-  const booking = state.bookings.find((item) => item.id === editId);
-  form.elements.equipment_id.value =
-    booking?.equipment_id ||
-    id ||
-    state.equipment.find((item) => item.condition === "ready").id;
-  form.elements.equipment_id.disabled = Boolean(editId);
+  updateSelectionCount();
   form.elements.start_at.value = booking
     ? localInput(booking.start_at)
     : state.filters.start || localInput(Date.now() + 5 * 60000);
@@ -453,6 +461,12 @@ document.addEventListener("click", async (event) => {
       );
       $("#condition-label").hidden = actionTarget.action !== "return";
       $("#return-condition").value = "good";
+      $("#return-damage").hidden = true;
+      const target = state.bookings.find((item) => item.id === actionTarget.id);
+      $("#return-damage-items").innerHTML = bookingIds(target).map((id) => {
+        const item = equipment(id);
+        return `<label class="check-label"><input type="checkbox" name="damaged_equipment_ids" value="${id}"><span>${escape(item?.inventory_code || id)} · ${escape(item?.name || "Оборудование")}</span></label>`;
+      }).join("");
       $("#action-error").textContent = "";
       $("#action-dialog").showModal();
     }
@@ -495,8 +509,10 @@ $("#booking-form").addEventListener("submit", async (event) => {
   const button = form.querySelector("[type=submit]");
   button.disabled = true;
   try {
+    const selected = [...form.querySelectorAll('input[name="equipment_ids"]:checked')].map((input) => Number(input.value));
+    if (!selected.length) throw new Error("Выберите хотя бы одну единицу оборудования");
     const body = {
-      equipment_id: Number(form.elements.equipment_id.value),
+      equipment_ids: selected,
       start_at: form.elements.start_at.value + ":00+03:00",
       end_at: form.elements.end_at.value + ":00+03:00",
       purpose: form.elements.purpose.value,
@@ -529,8 +545,13 @@ $("#action-form").addEventListener("submit", async (event) => {
       path = `/bookings/${id}/decision`;
       body = { decision: action, comment };
     }
-    if (action === "return")
+    if (action === "return") {
       body = { condition: $("#return-condition").value, comment };
+      const damaged = [...$("#return-damage-items").querySelectorAll('input:checked')].map((input) => Number(input.value));
+      if (body.condition === "damaged" && !damaged.length)
+        throw new Error("Отметьте повреждённые единицы оборудования");
+      body.damaged_equipment_ids = body.condition === "damaged" ? damaged : [];
+    }
     await api(path, {
       method: "POST",
       body: body ? JSON.stringify(body) : undefined,
@@ -594,4 +615,17 @@ $("#access-form").addEventListener("submit", async (event) => {
 });
 $("#refresh").addEventListener("click", load);
 $("#new-booking").addEventListener("click", () => openBooking());
+function updateSelectionCount() {
+  $("#booking-selection").textContent = `Выбрано: ${$("#booking-equipment").querySelectorAll('input:checked').length}`;
+}
+$("#booking-equipment").addEventListener("change", updateSelectionCount);
+$("#booking-search").addEventListener("input", (event) => {
+  const search = event.target.value.trim().toLowerCase();
+  $("#booking-equipment").querySelectorAll(".equipment-choice").forEach((label) => {
+    label.hidden = !label.dataset.search.includes(search);
+  });
+});
+$("#return-condition").addEventListener("change", (event) => {
+  $("#return-damage").hidden = event.target.value !== "damaged";
+});
 load();

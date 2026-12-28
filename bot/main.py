@@ -16,9 +16,9 @@ HELP = '''ЦАВТ · Бронирование оборудования
 /help — все команды
 /catalog [поиск] — каталог и поиск техники
 /available начало | конец — свободная техника на период
-/book [код] — создание заявки по шагам
+/book [коды через запятую] — создание заявки по шагам
 /my — мои заявки
-/edit номер | начало | конец | цель — исправить заявку
+/edit номер | начало | конец | цель [| коды через запятую] — исправить заявку
 /cancel номер — отменить заявку
 /history номер — история действий
 /profile — показать профиль
@@ -54,8 +54,11 @@ def format_date(value):
 
 
 def booking_text(booking, items):
-    equipment = next((item for item in items if item['id'] == booking['equipment_id']), {})
-    return (f"#{booking['id']} · {equipment.get('inventory_code', '')} {equipment.get('name', '')}\n"
+    ids = booking.get('equipment_ids') or [booking['equipment_id']]
+    catalog = {item['id']:item for item in items}
+    lines = [f"{catalog[item_id]['inventory_code']} · {catalog[item_id]['name']}"
+             for item_id in ids if item_id in catalog]
+    return (f"#{booking['id']}\n" + '\n'.join(lines) + '\n' +
             f"{format_date(booking['start_at'])} → {format_date(booking['end_at'])}\n"
             f"{STATUS.get(booking['status'], booking['status'])}\n{booking['purpose']}\n"
             f"{booking.get('review_comment') or ''}")
@@ -142,6 +145,26 @@ class Bot:
             raise ValueError('Не нашёл инвентарный код. Посмотрите /catalog, например CM3.')
         return item
 
+    async def find_items(self, actor, value):
+        codes = [code.strip() for code in value.split(',')]
+        if not codes or any(not code for code in codes):
+            raise ValueError('Перечислите коды через запятую, например CM8, LN6.')
+        if len(codes) > 70:
+            raise ValueError('В заявке может быть не более 70 единиц оборудования.')
+        catalog = await self.api('GET', '/equipment', actor)
+        items = []
+        for code in codes:
+            item = next((item for item in catalog if item['inventory_code'].casefold() == code.casefold()
+                         or str(item['id']) == code), None)
+            if not item:
+                raise ValueError(f'Не найден код {code}. Проверьте /catalog. Пример: CM8, LN6.')
+            if any(previous['id'] == item['id'] for previous in items):
+                raise ValueError(f"Код {item['inventory_code']} указан дважды.")
+            if item['condition'] != 'ready':
+                raise ValueError(f"{item['inventory_code']}: оборудование на обслуживании. Выберите другой код.")
+            items.append(item)
+        return items
+
     async def command(self, command, argument, actor, chat):
         if command in ('/start', '/help'):
             try:
@@ -192,16 +215,19 @@ class Bot:
             if argument:
                 await self.booking_step(chat, actor, argument, 0)
             else:
-                await self.send(chat, 'Введите инвентарный код техники, например CM3. Коды доступны через /catalog.')
+                await self.send(chat, 'Введите коды техники через запятую, например CM8, LN6. Коды доступны через /catalog.')
         elif command == '/my':
             items = await self.api('GET', '/equipment', actor)
             bookings = await self.api('GET', '/bookings', actor)
             await self.send(chat, '\n\n'.join(booking_text(booking, items) for booking in bookings[:15]) or 'У вас пока нет заявок. /book — создать первую.')
         elif command == '/edit':
             parts = [part.strip() for part in argument.split('|')]
-            if len(parts) != 4 or not parts[0].isdigit():
-                raise ValueError('Пример /edit 1 | 27.12.2026 12:00 | 27.12.2026 16:00 | Съёмка фильма')
-            await self.api('PATCH', f'/bookings/{int(parts[0])}', actor, {'start_at': parse_date(parts[1]), 'end_at': parse_date(parts[2]), 'purpose': parts[3]})
+            if len(parts) not in (4,5) or not parts[0].isdigit():
+                raise ValueError('Пример /edit 1 | 27.12.2026 12:00 | 27.12.2026 16:00 | Съёмка фильма | CM8, LN6. Коды в конце можно не указывать.')
+            payload = {'start_at': parse_date(parts[1]), 'end_at': parse_date(parts[2]), 'purpose': parts[3]}
+            if len(parts) == 5:
+                payload['equipment_ids'] = [item['id'] for item in await self.find_items(actor, parts[4])]
+            await self.api('PATCH', f'/bookings/{int(parts[0])}', actor, payload)
             await self.send(chat, 'Заявка исправлена и отправлена на повторное рассмотрение.')
         elif command in ('/cancel', '/history'):
             if not argument.isdigit():
@@ -314,11 +340,10 @@ class Bot:
         dialog = self.dialogs[chat]
         step = dialog['step']
         if step == 'equipment':
-            item = await self.find_item(actor, text.strip())
-            if item['condition'] != 'ready':
-                raise ValueError('Оборудование на обслуживании. Выберите другой код.')
-            dialog.update(equipment_id=item['id'], step='start_at')
-            await self.send(chat, f"{item['name']}\nКогда заберёте? Например 27.12.2026 12:00")
+            items = await self.find_items(actor, text)
+            dialog.update(equipment_ids=[item['id'] for item in items], step='start_at')
+            description = '\n'.join(f"{item['inventory_code']} · {item['name']}" for item in items)
+            await self.send(chat, description + '\nКогда заберёте? Например 27.12.2026 12:00')
         elif step == 'start_at':
             date = parse_date(text)
             if datetime.fromisoformat(date) <= datetime.now(MOSCOW):
@@ -332,7 +357,8 @@ class Bot:
             dialog.update(end_at=date, step='purpose')
             await self.send(chat, 'Для чего нужна техника? Опишите цель, от 5 до 300 символов.')
         else:
-            payload = {key: dialog[key] for key in ('equipment_id','start_at','end_at')}
+            payload = {key: dialog[key] for key in ('start_at','end_at')}
+            payload['equipment_ids'] = dialog.get('equipment_ids') or [dialog['equipment_id']]
             payload['purpose'] = text
             booking = await self.api('POST', '/bookings', actor, payload, f'tg-update-{update_id}')
             self.dialogs.pop(chat, None)

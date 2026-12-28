@@ -11,7 +11,7 @@ import pytest
 
 from api.main import create_app
 from api.storage import RecordDatabase, StorageBusy, dump_records, restore_records
-from cloud.function import FunctionsRuntime
+from cloud.records_runtime import FunctionsRuntime
 from tests.test_api import window
 
 

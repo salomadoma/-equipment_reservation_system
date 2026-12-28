@@ -26,6 +26,9 @@ class SQLiteDatabase:
         cx.row_factory = sqlite3.Row
         cx.execute('PRAGMA foreign_keys=ON')
         try:
+            from api.booking_items import ensure_booking_items
+            ensure_booking_items(cx)
+            cx.commit()
             if write:
                 cx.execute('BEGIN IMMEDIATE')
             yield cx

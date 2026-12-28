@@ -1,0 +1,34 @@
+{
+  "checked_at": "2026-12-28T14:53:39.090462+03:00",
+  "version": "2.2.0",
+  "site": "https://d5dst994g424d9dcp4t6.c9rejyzt.apigw.yandexcloud.net/",
+  "telegram": "https://t.me/cavt_hse_booking_bot",
+  "pytest": "42 passed",
+  "checks": [
+    {
+      "file": "web/app.js",
+      "public_match": true,
+      "sha256_normalized": "885d54c4bda4059aab0737b6ef885122dbf5515374a6725973cf5f379a9b429a"
+    },
+    {
+      "file": "web/style.css",
+      "public_match": true,
+      "sha256_normalized": "ae5cb2bc0f754d3953bd252761a07a3b1e5fdb878cdb4ae8dfc67950519836ad"
+    },
+    {
+      "file": "web/index.html",
+      "public_match": true,
+      "sha256_normalized": "fd7a0bf4255dfbaa180cb92b9e002213f956f233fb446bdab397a53dfdea03b4"
+    },
+    {
+      "file": "api/openapi.yaml",
+      "public_match": true,
+      "http_operations": 32
+    }
+  ],
+  "limitations": [
+    "Bot delivery confirmed by user; no real messages sent during packaging.",
+    "DataLens and video pending.",
+    "Private cloud function source was not downloaded during this verification."
+  ]
+}
