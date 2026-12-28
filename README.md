@@ -15,6 +15,4 @@
 - [Веб-панель](https://d5dst994g424d9dcp4t6.c9rejyzt.apigw.yandexcloud.net/)
 - [Telegram-бот](https://t.me/cavt_hse_booking_bot)
 - [Swagger — документация API](https://d5dst994g424d9dcp4t6.c9rejyzt.apigw.yandexcloud.net/docs)
-- [Отчёт по проекту](docs/report.md)
 - [Архитектура и диаграммы](docs/architecture.md)
-- [Запуск и настройка](docs/setup.md)
